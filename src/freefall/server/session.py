@@ -224,14 +224,23 @@ class Session:
             peak = max((abs(v) for v in samples[::16]), default=0)
             print(f"stt input: {len(pcm)} bytes, peak {peak}", file=sys.stderr, flush=True)
             text = await make_stt(self.cfg.stt, self.cfg).transcribe(pcm, 24000)
-            if text.strip() and not self.guard_tripped():
-                await self.start(text)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
             print(f"stt failed: {self.last_error}", file=sys.stderr, flush=True)
             await self.emit(
                 "error", code="audio", message="Cannot transcribe or start task"
             )
+            return
+        if not text.strip() or self.guard_tripped():
+            # Empty transcript: clear the local Thinking bubbles back to idle.
+            if not self.guard_tripped():
+                await self.emit("computer.label.updated", label=self.status)
+            return
+        try:
+            await self.start(text)
+        except Exception as exc:
+            self.last_error = f"{type(exc).__name__}: {exc}"[:300]
+            await self.emit("error", code="task", message="Invalid event or busy session")
 
     async def receive(self, msg):
         if isinstance(msg, bytes):
@@ -257,11 +266,12 @@ class Session:
                             }
                         )
             case "input.audio.end":
-                # A second press while the previous clip is still transcribing
-                # replaces it instead of failing the whole session event with
-                # the generic "Invalid event or busy session".
+                # A press while the previous clip is still transcribing is
+                # ignored: keep the real speech that is already being sent
+                # instead of cancelling it for a short accidental clip.
                 if self.transcription and not self.transcription.done():
-                    self.transcription.cancel()
+                    self.audio.clear()
+                    return
                 if not self.audio:
                     await self.emit(
                         "error", code="audio", message="No audio was captured"

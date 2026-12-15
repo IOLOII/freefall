@@ -50,8 +50,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func installHotkey() {
         hotkey = nil
         hotkey = Hotkey(combo: state.talkCombo,
-                        down: { [weak self] in self?.state.startListening() },
-                        up: { [weak self] in self?.state.stopListening() })
+                        down: { [weak self] in
+                            guard let self else { return }
+                            if self.state.talkToggle {
+                                if self.state.listening { self.state.stopListening() } else { self.state.startListening() }
+                            } else {
+                                self.state.startListening()
+                            }
+                        },
+                        up: { [weak self] in
+                            guard let self, !self.state.talkToggle else { return }
+                            self.state.stopListening()
+                        })
     }
 
     func applicationWillTerminate(_ n: Notification) {

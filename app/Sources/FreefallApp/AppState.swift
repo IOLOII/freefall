@@ -68,6 +68,7 @@ final class AppState: ObservableObject {
         }
     }
     @Published var talkCombo: String { didSet { defaults.set(talkCombo, forKey: "talkCombo") } }
+    @Published var talkToggle: Bool { didSet { defaults.set(talkToggle, forKey: "talkToggle") } }
 
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
 
@@ -114,6 +115,7 @@ final class AppState: ObservableObject {
         onboarded = d.bool(forKey: "onboarded")
         language = d.string(forKey: "language") ?? AppLanguage.system.rawValue
         talkCombo = d.string(forKey: "talkCombo") ?? "control+space"
+        talkToggle = d.object(forKey: "talkToggle") as? Bool ?? true
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         tasks = HistoryStore.load()

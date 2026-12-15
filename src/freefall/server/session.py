@@ -218,6 +218,11 @@ class Session:
 
     async def listen(self, pcm):
         try:
+            import array
+            samples = array.array("h")
+            samples.frombytes(pcm[: len(pcm)//2*2])
+            peak = max((abs(v) for v in samples[::16]), default=0)
+            print(f"stt input: {len(pcm)} bytes, peak {peak}", file=sys.stderr, flush=True)
             text = await make_stt(self.cfg.stt, self.cfg).transcribe(pcm, 24000)
             if text.strip() and not self.guard_tripped():
                 await self.start(text)

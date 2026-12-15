@@ -89,7 +89,7 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L(state.listening ? "Stop listening" : "Talk"))
-            TextField(L("Ask Freefall to do something, or hold the talk key"), text: $state.draft)
+            TextField(L(state.talkToggle ? "Ask Freefall to do something, or press the talk key" : "Ask Freefall to do something, or hold the talk key"), text: $state.draft)
                 .textFieldStyle(.plain)
                 .font(T.body)
                 .foregroundStyle(P.ink)

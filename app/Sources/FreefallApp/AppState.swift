@@ -283,6 +283,7 @@ final class AppState: ObservableObject {
     func replay(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
+        overlay.model.transcript(L("Replaying in Dry-run…"))
         if mode == .dryRun {
             ask(t)
             return
@@ -460,6 +461,10 @@ final class AppState: ObservableObject {
             tasks.insert(TaskRecord(id: id, title: t.title, state: t.state, started: Date(), mode: effectiveMode.rawValue, notes: t.notes ?? []), at: 0)
         }
         HistoryStore.save(tasks)
+        if (t.state == "done" || t.state == "stopped"), let rec = tasks.first(where: { $0.id == id }), rec.mode == InputMode.dryRun.rawValue {
+            let note = rec.notes.last.map { ": " + L($0) } ?? ""
+            overlay.model.say(String(format: L("Dry run finished: planned %d steps, nothing was clicked or typed."), rec.steps.count) + note)
+        }
         demoProgress(t)
     }
 

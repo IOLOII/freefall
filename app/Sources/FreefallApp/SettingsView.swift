@@ -24,6 +24,7 @@ struct SettingsView: View {
     @ObservedObject var state: AppState
     @StateObject var perms = PermissionsModel()
     @State var pane: Pane? = .general
+    @State var magpieModels: [String] = []
 
     var body: some View {
         NavigationSplitView {
@@ -138,8 +139,18 @@ struct SettingsView: View {
                     })) {
                         ForEach(BrainLaunch.providers, id: \.name) { Text(L($0.name)).tag($0.name) }
                     }.labelsHidden().frame(width: 110)
-                    TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
-                        .onSubmit { state.brainSettingsChanged() }
+                    if state.provider == "Magpie" && !magpieModels.isEmpty {
+                        Picker("", selection: Binding(get: { state.model }, set: { value in
+                            state.model = value
+                            state.brainSettingsChanged()
+                        })) {
+                            ForEach(magpieModels, id: \.self) { m in Text(m).font(T.mono).tag(m) }
+                        }
+                        .labelsHidden().frame(width: 250)
+                    } else {
+                        TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
+                            .onSubmit { state.brainSettingsChanged() }
+                    }
                 }
             }
             Section(header: FormHeader(L("Live mode"))) {
@@ -210,6 +221,26 @@ struct SettingsView: View {
             }
             .id(keySaved)
         }
+        .onAppear { loadMagpieModels() }
+    }
+
+    func loadMagpieModels() {
+        guard let url = URL(string: "http://127.0.0.1:3425/v1/models") else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 3
+        req.setValue("Bearer magpie-local", forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            guard let data,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let list = obj["data"] as? [[String: Any]] else { return }
+            var ids = list.compactMap { $0["id"] as? String }
+            ids = ids.filter { !$0.contains("qwen-audio") && !$0.hasSuffix("-tts") && !$0.contains("tts-") }
+            ids.sort()
+            DispatchQueue.main.async {
+                if !state.model.isEmpty && !ids.contains(state.model) { ids.insert(state.model, at: 0) }
+                magpieModels = ids
+            }
+        }.resume()
     }
 
     var safety: some View { Form { safetySection } }

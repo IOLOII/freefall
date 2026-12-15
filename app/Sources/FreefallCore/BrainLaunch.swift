@@ -32,6 +32,8 @@ public enum BrainLaunch {
                  defaultModel: "claude-haiku-5-5", keyHint: "console.anthropic.com/settings/keys"),
         Provider(name: "Gemini", vendor: "gemini", keyAccount: "GEMINI_API_KEY",
                  defaultModel: "gemini-3.1-flash-lite", keyHint: "aistudio.google.com/apikey"),
+        Provider(name: "Magpie", vendor: "openai-compatible", keyAccount: nil,
+                 defaultModel: "ctyun/qwen3.8-flash", keyHint: L("Local Magpie gateway: 127.0.0.1:3425")),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
                  defaultModel: "qwen2.5vl:7b", keyHint: L("Runs on this Mac with Ollama, no key needed")),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,

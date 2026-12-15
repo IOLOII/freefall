@@ -238,6 +238,8 @@ private let zhHans: [String: String] = [
     // Providers and brain notes
     "Local": "本地模型",
     "Demo": "演示模型",
+    "Magpie": "Magpie 网关",
+    "Local Magpie gateway: 127.0.0.1:3425": "本机 Magpie 网关（127.0.0.1:3425）里已配置的模型",
     "One key for many models: openrouter.ai/keys": "一个密钥即可使用多种模型：openrouter.ai/keys",
     "Runs on this Mac with Ollama, no key needed": "用 Ollama 在本机运行，无需密钥",
     "A scripted model for a first look: no key, no network": "脚本演示模型，无需密钥和网络",

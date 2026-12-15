@@ -61,7 +61,8 @@ private let zhHans: [String: String] = [
 
     // Buddy states
     "Ready": "就绪",
-    "Listening": "正在听",
+    "Listening": "等待指令",
+    "Listening now": "正在听",
     "Thinking": "思考中",
     "Working": "执行中",
     "Waiting for you": "等待你的确认",

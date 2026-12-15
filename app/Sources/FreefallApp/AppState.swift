@@ -334,7 +334,7 @@ final class AppState: ObservableObject {
         live = true
         liveDetail = "Starting"
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
-        overlay.model.set(state: .listening)
+        overlay.model.set(state: .listening, text: L("Listening now"))
     }
 
     func endLive(notify: Bool) {
@@ -359,7 +359,7 @@ final class AppState: ObservableObject {
         do {
             try mic.start()
             listening = true
-            overlay.model.set(state: .listening)
+            overlay.model.set(state: .listening, text: L("Listening now"))
         } catch {
             overlay.model.showError(L("Microphone unavailable"))
         }

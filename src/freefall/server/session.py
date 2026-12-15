@@ -227,9 +227,14 @@ class Session:
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
             print(f"stt failed: {self.last_error}", file=sys.stderr, flush=True)
-            await self.emit(
-                "error", code="audio", message="Cannot transcribe or start task"
-            )
+            # Silence or ambient noise (no words) is not a service error:
+            # quietly return to idle instead of flashing an error bubble.
+            if "ASR_RESPONSE_HAVE_NO_WORDS" in self.last_error or "no speech" in self.last_error.lower():
+                await self.emit("computer.label.updated", label=self.status)
+            else:
+                await self.emit(
+                    "error", code="audio", message="Cannot transcribe or start task"
+                )
             return
         if not text.strip() or self.guard_tripped():
             # Empty transcript: clear the local Thinking bubbles back to idle.

@@ -46,6 +46,9 @@ final class AppState: ObservableObject {
                 active.close()
                 session = nil
                 status = .off
+                overlay.model.set(state: .idle)
+                overlay.model.clearChat()
+                DispatchQueue.main.async { [weak self] in self?.connect() }
             }
         }
     }
@@ -182,6 +185,7 @@ final class AppState: ObservableObject {
                 self.brainNote = why
                 self.status = .unreachable(why)
                 self.failPending(why)
+                self.overlay.model.set(state: .idle)
             }
         }
     }
@@ -242,6 +246,7 @@ final class AppState: ObservableObject {
             guard let self, let s, self.session === s else { return }
             self.status = .unreachable(why)
             self.failPending(why)
+            self.overlay.model.set(state: .idle)
             if self.live { self.endLive(notify: false) }
         }
         s.events.liveState = { [weak self, weak s] l in

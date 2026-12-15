@@ -277,6 +277,16 @@ final class AppState: ObservableObject {
 
     func stop() {
         pendingText.removeAll()  // a request still waiting for the brain is dropped too
+        // Local fallback: close any task shown as active even if the service has
+        // no matching in-memory job (e.g. a record reloaded from disk), so the
+        // UI never sticks on a task nothing can cancel.
+        var changed = false
+        for i in tasks.indices where tasks[i].state == "active" {
+            tasks[i].state = "stopped"
+            tasks[i].ended = tasks[i].ended ?? Date()
+            changed = true
+        }
+        if changed { HistoryStore.save(tasks) }
         session?.userStop()
     }
 
@@ -412,7 +422,17 @@ enum HistoryStore {
     }
     static func load() -> [TaskRecord] {
         guard let d = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([TaskRecord].self, from: d)) ?? []
+        var tasks = (try? JSONDecoder().decode([TaskRecord].self, from: d)) ?? []
+        // An active task cannot survive an app restart: its in-memory job is gone.
+        // Close such zombies on load so "Now" and its timer never stay stuck.
+        var changed = false
+        for i in tasks.indices where tasks[i].state == "active" {
+            tasks[i].state = "stopped"
+            tasks[i].ended = tasks[i].ended ?? Date()
+            changed = true
+        }
+        if changed { save(tasks) }
+        return tasks
     }
     static func save(_ t: [TaskRecord]) {
         if let d = try? JSONEncoder().encode(Array(t.prefix(200))) { try? d.write(to: url, options: .atomic) }

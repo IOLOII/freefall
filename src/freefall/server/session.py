@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import struct
+import sys
 import uuid
 from dataclasses import asdict
 from io import BytesIO
@@ -222,6 +223,7 @@ class Session:
                 await self.start(text)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
+            print(f"stt failed: {self.last_error}", file=sys.stderr, flush=True)
             await self.emit(
                 "error", code="audio", message="Cannot transcribe or start task"
             )
@@ -250,12 +252,16 @@ class Session:
                             }
                         )
             case "input.audio.end":
-                if (
-                    not self.audio
-                    or self.transcription
-                    and not self.transcription.done()
-                ):
-                    raise ValueError("missing audio or busy")
+                # A second press while the previous clip is still transcribing
+                # replaces it instead of failing the whole session event with
+                # the generic "Invalid event or busy session".
+                if self.transcription and not self.transcription.done():
+                    self.transcription.cancel()
+                if not self.audio:
+                    await self.emit(
+                        "error", code="audio", message="No audio was captured"
+                    )
+                    return
                 self.transcription = asyncio.create_task(self.listen(bytes(self.audio)))
                 self.audio.clear()
             case "input.text.append":

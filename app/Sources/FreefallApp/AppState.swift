@@ -67,6 +67,7 @@ final class AppState: ObservableObject {
             overlay.model.languageChanged()
         }
     }
+    @Published var talkCombo: String { didSet { defaults.set(talkCombo, forKey: "talkCombo") } }
 
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
 
@@ -112,6 +113,7 @@ final class AppState: ObservableObject {
         letModelSeeFreefall = d.bool(forKey: "seeFreefall")
         onboarded = d.bool(forKey: "onboarded")
         language = d.string(forKey: "language") ?? AppLanguage.system.rawValue
+        talkCombo = d.string(forKey: "talkCombo") ?? "control+space"
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         tasks = HistoryStore.load()

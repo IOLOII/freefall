@@ -238,7 +238,11 @@ struct SettingsView: View {
     var shortcuts: some View {
         Form {
             Section(header: FormHeader(L("Keys"))) {
-                LabeledContent(L("Push to talk")) { Keycap(text: "⌃Space") }
+                LabeledContent(L("Push to talk")) {
+                    ShortcutRecorder(combo: $state.talkCombo)
+                }
+                Text(L("Click the recorder, then press a new shortcut with Control, Option, Shift or Command. Hold it to talk; release to send."))
+                    .font(T.callout).foregroundStyle(P.ink2)
                 LabeledContent(L("Stop everything")) { Keycap(text: "Esc Esc") }
                 LabeledContent(L("Confirm / cancel")) { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
             }
@@ -251,6 +255,8 @@ struct SettingsView: View {
                 LabeledContent(L("Microphone")) { Text(L("System default")).foregroundStyle(P.ink2) }
                 LabeledContent(L("Format")) { Text(L("24 kHz mono, 40 ms chunks")).font(T.mono).foregroundStyle(P.ink2) }
                 Text(L("The microphone opens only while you hold the talk keys.")).font(T.callout).foregroundStyle(P.ink2)
+                Text(String(format: L("Current push-to-talk shortcut: %@. Hold it to talk, release to send. You can also click the microphone button once to start and again to finish."), comboDisplay(state.talkCombo)))
+                    .font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }

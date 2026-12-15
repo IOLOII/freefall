@@ -1,3 +1,4 @@
+import AppKit
 import FreefallClient
 import FreefallCore
 import SwiftUI
@@ -180,9 +181,73 @@ struct FormHeader: View {
     var body: some View { Text(text).font(T.caption).foregroundStyle(P.ink3) }
 }
 
+func comboDisplay(_ combo: String) -> String {
+    let parts = combo.split(separator: "+").map(String.init)
+    var out = ""
+    for p in parts {
+        switch p.lowercased() {
+        case "control", "ctrl": out += "⌃"
+        case "option", "alt": out += "⌥"
+        case "shift": out += "⇧"
+        case "cmd", "command": out += "⌘"
+        case "space": out += "Space"
+        default: out += p.uppercased()
+        }
+    }
+    return out
+}
+
 func formatDuration(_ s: Double) -> String {
     if s < 10 { return String(format: L("%.1f s"), s) }
     if s < 60 { return String(format: L("%.0f s"), s) }
     if s < 3600 { return String(format: L("%.0f min"), s / 60) }
     return String(format: L("%.0f h"), s / 3600)
+}
+
+
+/// Click to record a push-to-talk shortcut. Requires one of Control, Option,
+/// Shift or Command so it never swallows normal typing.
+struct ShortcutRecorder: View {
+    @Binding var combo: String
+    @State private var recording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(recording ? L("Press keys… (Esc cancels)") : comboDisplay(combo)) {
+                recording ? stop() : start()
+            }
+            .buttonStyle(SecondaryButton())
+            if recording {
+                Button(L("Cancel")) { stop() }.buttonStyle(LinkButton())
+            }
+        }
+        .onDisappear { stop() }
+    }
+
+    private func start() {
+        stop()
+        recording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
+            if event.keyCode == 53 { stop(); return nil }
+            let mods = event.modifierFlags.intersection([.control, .option, .shift, .command])
+            guard !mods.isEmpty, let key = Keys.codes.first(where: { $0.value == UInt16(event.keyCode) })?.key,
+                  !Keys.isModifier(key) else { return nil }
+            var parts: [String] = []
+            if mods.contains(.control) { parts.append("control") }
+            if mods.contains(.option) { parts.append("option") }
+            if mods.contains(.shift) { parts.append("shift") }
+            if mods.contains(.command) { parts.append("cmd") }
+            parts.append(key)
+            combo = parts.joined(separator: "+")
+            stop()
+            return nil
+        }
+    }
+
+    private func stop() {
+        recording = false
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+    }
 }

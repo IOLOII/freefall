@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let popover = NSPopover()
     var windows: [String: NSWindow] = [:]
     var hotkey: Hotkey?
+    var shortcutObserver: Any?
     var labelObserver: Any?
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -41,10 +42,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self?.statusItem?.button?.setAccessibilityLabel(s == .idle ? "Freefall" : String(format: L("Freefall, %@"), s.word))
         }
 
-        hotkey = Hotkey(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey),
+        installHotkey()
+        shortcutObserver = state.$talkCombo.dropFirst().sink { [weak self] _ in self?.installHotkey() }
+        if !state.onboarded { show("onboarding") } else { state.connect() }
+    }
+
+    func installHotkey() {
+        hotkey = nil
+        hotkey = Hotkey(combo: state.talkCombo,
                         down: { [weak self] in self?.state.startListening() },
                         up: { [weak self] in self?.state.stopListening() })
-        if !state.onboarded { show("onboarding") } else { state.connect() }
     }
 
     func applicationWillTerminate(_ n: Notification) {
@@ -147,7 +154,20 @@ final class Hotkey {
     let down: () -> Void
     let up: () -> Void
 
-    init(keyCode: UInt32, modifiers: UInt32, down: @escaping () -> Void, up: @escaping () -> Void) {
+    init?(combo: String, down: @escaping () -> Void, up: @escaping () -> Void) {
+        var modifiers: UInt32 = 0
+        var code: UInt32?
+        for part in (Keys.parseCombo(combo) ?? []) {
+            switch part {
+            case "control": modifiers |= UInt32(controlKey)
+            case "option": modifiers |= UInt32(optionKey)
+            case "shift": modifiers |= UInt32(shiftKey)
+            case "cmd": modifiers |= UInt32(cmdKey)
+            default:
+                if let c = Keys.codes[part], code == nil { code = UInt32(c) } else { return nil }
+            }
+        }
+        guard let keyCode = code, modifiers != 0 else { return nil }
         self.down = down
         self.up = up
         var types = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
@@ -159,7 +179,8 @@ final class Hotkey {
             if GetEventKind(event) == UInt32(kEventHotKeyPressed) { hk.down() } else { hk.up() }
             return noErr
         }, 2, &types, me, &handler)
-        RegisterEventHotKey(keyCode, modifiers, EventHotKeyID(signature: OSType(0x4646_4C4C), id: 1), GetApplicationEventTarget(), 0, &ref)
+        let status = RegisterEventHotKey(keyCode, modifiers, EventHotKeyID(signature: OSType(0x4646_4C4C), id: 1), GetApplicationEventTarget(), 0, &ref)
+        if status != noErr { return nil }
     }
 
     deinit {

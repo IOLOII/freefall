@@ -130,6 +130,9 @@ private let zhHans: [String: String] = [
     // Settings — Shortcuts / Voice / About
     "Keys": "按键",
     "Push to talk": "按住说话",
+    "Press keys… (Esc cancels)": "请按下快捷键…（Esc 取消）",
+    "Click the recorder, then press a new shortcut with Control, Option, Shift or Command. Hold it to talk; release to send.": "点击录制按钮，然后按下包含 Control、Option、Shift 或 Command 的新快捷键。按住说话，松开提交。",
+    "Current push-to-talk shortcut: %@. Hold it to talk, release to send. You can also click the microphone button once to start and again to finish.": "当前按住说话快捷键：%@。按住开始说话，松开提交；也可以点击面板里的麦克风按钮，点一下开始，再点一下结束。",
     "Stop everything": "全部停止",
     "Confirm / cancel": "确认 / 取消",
     "System default": "系统默认",
@@ -143,6 +146,7 @@ private let zhHans: [String: String] = [
     "Stop listening": "停止收音",
     "Talk": "说话",
     "Ask Freefall to do something": "让 Freefall 做点什么",
+    "Ask Freefall to do something, or hold the talk key": "输入任务，或按住说话快捷键",
     "Live": "实时模式",
     "Live mode": "实时模式",
     "Live model": "实时模型",

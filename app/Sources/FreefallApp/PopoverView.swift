@@ -89,13 +89,13 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L(state.listening ? "Stop listening" : "Talk"))
-            TextField(L("Ask Freefall to do something"), text: $state.draft)
+            TextField(L("Ask Freefall to do something, or hold the talk key"), text: $state.draft)
                 .textFieldStyle(.plain)
                 .font(T.body)
                 .foregroundStyle(P.ink)
                 .focused($askFocused)
                 .onSubmit { state.ask(state.draft) }
-            Keycap(text: "⌃Space")
+            Keycap(text: comboDisplay(state.talkCombo))
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)

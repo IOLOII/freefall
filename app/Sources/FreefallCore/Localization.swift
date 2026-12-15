@@ -230,6 +230,8 @@ private let zhHans: [String: String] = [
     "%@ needs a key. Paste it in Settings > Models.": "%@ 需要密钥，请在“设置 > 模型”中粘贴。",
     " Or go back and pick the Demo model.": " 或者返回并选择演示模型。",
     "The dry run stopped before it finished.": "试运行在完成前被停止。",
+    "Find the most obvious button on screen and say what it does. Dry run: do not change anything.": "找出屏幕上最明显的按钮，并说明它的作用。试运行：不要做任何更改。",
+    "dry run finished, nothing was sent to your apps": "试运行完成，没有向你的应用发送任何内容",
     "Freefall could not find its brain. In the Freefall folder, run: make app": "Freefall 找不到它的大脑。请在 Freefall 目录中运行：make app",
     "The brain's Python setup is incomplete. In the Freefall folder, run: make app": "大脑的 Python 环境不完整。请在 Freefall 目录中运行：make app",
     "Port %d is taken by another program. Quit it, or change the brain URL in Settings.": "端口 %d 已被其他程序占用。请退出该程序，或在设置中更改大脑地址。",

@@ -280,7 +280,7 @@ final class AppState: ObservableObject {
         demoSaid = ""
         demoTaskID = nil
         forcedMode = .dryRun
-        pendingText = ["Find the most obvious button on screen and say what it does. Dry run: do not change anything."]
+        pendingText = [L("Find the most obvious button on screen and say what it does. Dry run: do not change anything.")]
         connect()
     }
 

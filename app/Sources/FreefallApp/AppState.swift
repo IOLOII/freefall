@@ -96,6 +96,8 @@ final class AppState: ObservableObject {
     var session: ClientSession?
     let mic = MicStreamer()
     var audioSeq: UInt32 = 0
+    var serverTaskIDs: [String: String] = [:]
+    var liveTaskID: String?
     var audioChunks: [Data] = []
     var pendingAudioEnd = false
     var confirmStarted: [String: Date] = [:]
@@ -205,6 +207,8 @@ final class AppState: ObservableObject {
     }
 
     func openSession() {
+        serverTaskIDs.removeAll()
+        liveTaskID = nil
         session?.close()
         var cfg = SessionConfig()
         if let u = URL(string: brainURL) { cfg.brainURL = u }
@@ -248,6 +252,7 @@ final class AppState: ObservableObject {
         s.events.say = { [weak self] text in self?.demoSaid = text }
         s.events.label = { [weak self] l in self?.label = BuddyState(label: l.label) }
         s.events.task = { [weak self] t in self?.taskUpdated(t) }
+        s.events.liveTranscript = { [weak self] t in self?.liveTranscript(t) }
         s.events.commandDone = { [weak self] c, out in self?.commandDone(c, out) }
         s.events.clock = { [weak self] c in self?.clock(c) }
         s.events.log = { NSLog("Freefall: %@", $0) }
@@ -358,6 +363,7 @@ final class AppState: ObservableObject {
         guard live else { return }
         live = false
         liveDetail = nil
+        finishLiveTask(state: "stopped")
         mic.stop()
         if notify { session?.stopLive() }
         overlay.model.setMicLevel(0)
@@ -414,17 +420,58 @@ final class AppState: ObservableObject {
 
     // MARK: - Task bookkeeping
 
+    func localTaskID(for serverID: String) -> String {
+        if let id = serverTaskIDs[serverID] { return id }
+        let id = "task-" + UUID().uuidString.lowercased()
+        serverTaskIDs[serverID] = id
+        return id
+    }
+
     func taskUpdated(_ t: TaskUpdated) {
-        if let i = tasks.firstIndex(where: { $0.id == t.task_id }) {
+        let id = localTaskID(for: t.task_id)
+        if let i = tasks.firstIndex(where: { $0.id == id }) {
             tasks[i].state = t.state
             tasks[i].title = t.title
             if let n = t.notes { tasks[i].notes = n }
             if t.state == "done" || t.state == "stopped" { tasks[i].ended = tasks[i].ended ?? Date() }
         } else {
-            tasks.insert(TaskRecord(id: t.task_id, title: t.title, state: t.state, started: Date(), mode: effectiveMode.rawValue, notes: t.notes ?? []), at: 0)
+            tasks.insert(TaskRecord(id: id, title: t.title, state: t.state, started: Date(), mode: effectiveMode.rawValue, notes: t.notes ?? []), at: 0)
         }
         HistoryStore.save(tasks)
         demoProgress(t)
+    }
+
+    /// Record each spoken Live turn in the same History as normal tasks.
+    func liveTranscript(_ t: LiveTranscript) {
+        let text = t.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.role == "user" {
+            guard t.final == true, !text.isEmpty else { return }
+            finishLiveTask(state: "done")
+            let rec = TaskRecord(id: "live-" + UUID().uuidString.lowercased(), title: text,
+                                 state: "active", started: Date(), mode: effectiveMode.rawValue, notes: [], steps: [])
+            tasks.insert(rec, at: 0)
+            liveTaskID = rec.id
+            HistoryStore.save(tasks)
+        } else if t.role == "agent" {
+            guard let id = liveTaskID, let i = tasks.firstIndex(where: { $0.id == id }) else { return }
+            if t.final == true {
+                if !text.isEmpty { tasks[i].notes.append(text) }
+                tasks[i].state = "done"
+                tasks[i].ended = tasks[i].ended ?? Date()
+                liveTaskID = nil
+                HistoryStore.save(tasks)
+            }
+        }
+    }
+
+    func finishLiveTask(state: String) {
+        guard let id = liveTaskID, let i = tasks.firstIndex(where: { $0.id == id }) else { return }
+        if tasks[i].state == "active" {
+            tasks[i].state = state
+            tasks[i].ended = tasks[i].ended ?? Date()
+            HistoryStore.save(tasks)
+        }
+        liveTaskID = nil
     }
 
     func commandDone(_ c: WireCommand, _ out: ExecOutcome) {

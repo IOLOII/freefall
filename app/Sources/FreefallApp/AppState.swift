@@ -380,6 +380,7 @@ final class AppState: ObservableObject {
     /// Push to talk: hold ⌃Space. In Live mode the mic is already open.
     func startListening() {
         guard !listening, !live else { return }
+        overlay.model.clearBubble()
         if session == nil || status != .connected { connect() }
         session?.resumeInput()
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }

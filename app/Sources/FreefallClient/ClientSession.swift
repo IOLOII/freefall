@@ -406,7 +406,12 @@ public final class ClientSession {
             }
         case EventType.taskUpdated:
             if let t = try? env.payload(TaskUpdated.self) {
-                if t.state == "done", overlay?.model.state != .error { overlay?.model.set(state: .done) }
+                if t.state == "done" || t.state == "stopped" {
+                    overlay?.model.clearBubble()
+                    if live == nil && overlay?.model.state != .error {
+                        overlay?.model.set(state: .listening, text: L("Listening"))
+                    }
+                }
                 events.task(t)
             }
         case EventType.axQuery:

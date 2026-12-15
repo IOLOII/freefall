@@ -121,7 +121,11 @@ public final class BuddyModel: ObservableObject {
 
     public func setLabel(_ label: String, detail: String? = nil) {
         let s = BuddyState(label: label)
-        set(state: s, text: s == .working ? String((detail ?? label).prefix(28)) : (s == .idle ? "" : L(label)))
+        let text: String
+        if s == .working { text = String((detail.map { L($0) } ?? L(label)).prefix(28)) }
+        else if s == .idle { text = "" }
+        else { text = L(label) }
+        set(state: s, text: text)
     }
 
     public func set(state s: BuddyState, text: String? = nil) {
@@ -138,7 +142,12 @@ public final class BuddyModel: ObservableObject {
         if s != .waiting { confirm = nil }
     }
 
-    public func showError(_ text: String) { set(state: .error, text: String(L(text).prefix(40))) }
+    public func showError(_ text: String) {
+        if bubble?.style == .transcript { bubble = nil }
+        set(state: .error, text: String(L(text).prefix(40)))
+    }
+
+    public func clearBubble() { if bubble != nil { bubble = nil } }
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
     public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }

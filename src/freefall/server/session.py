@@ -244,6 +244,20 @@ class Session:
         await self.emit("live.transcript", role="user", text=text, final=True)
         try:
             await self.start(text)
+        except ValueError as exc:
+            if "busy" in str(exc) or "stop the active task" in str(exc):
+                # A new spoken request replaces the running task instead of
+                # failing with a generic invalid/busy event.
+                await self.stop(notify=False)
+                await self.publish_tasks()
+                try:
+                    await self.start(text)
+                except Exception as exc2:
+                    self.last_error = f"{type(exc2).__name__}: {exc2}"[:300]
+                    await self.emit("error", code="task", message="Invalid event or busy session")
+            else:
+                self.last_error = f"{type(exc).__name__}: {exc}"[:300]
+                await self.emit("error", code="task", message="Invalid event or busy session")
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]
             await self.emit("error", code="task", message="Invalid event or busy session")

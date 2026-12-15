@@ -108,8 +108,16 @@ struct HistoryView: View {
                 }
                 HStack(spacing: 8) {
                     Button(L("Replay in Dry-run")) {
-                        state.replay(t.title)
+                        state.replay(t.title, mode: .dryRun)
                     }.buttonStyle(SecondaryButton())
+                    Button(L("Replay in Background")) {
+                        state.replay(t.title, mode: .background)
+                    }.buttonStyle(SecondaryButton())
+                    Button(L("Replay in Drive")) {
+                        state.replay(t.title, mode: .drive)
+                    }.buttonStyle(SecondaryButton())
+                        .disabled(!state.driveConsent)
+                        .help(state.driveConsent ? "" : L("Turn on Allow Drive mode in Settings first"))
                     Button(L("Copy log")) {
                         let log = t.steps.map { "\($0.line)\t\(String(format: L("%.2f s"), $0.totalMs / 1000))" }.joined(separator: "\n")
                         NSPasteboard.general.clearContents()

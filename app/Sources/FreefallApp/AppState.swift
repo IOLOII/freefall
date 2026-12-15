@@ -279,18 +279,19 @@ final class AppState: ObservableObject {
         draft = ""
     }
 
-    /// Replay a history task in Dry-run without racing a mode-switch reconnect.
-    func replay(_ text: String) {
+    /// Replay a history task in the chosen mode without racing a reconnect.
+    func replay(_ text: String, mode target: InputMode = .dryRun) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
-        overlay.model.transcript(L("Replaying in Dry-run…"))
-        if mode == .dryRun {
+        if target == .drive && !driveConsent { return }
+        overlay.model.transcript(String(format: L("Replaying in %@…"), target.title))
+        if mode == target {
             ask(t)
             return
         }
         pendingText.append(t)
         let hadSession = session != nil
-        mode = .dryRun  // its didSet closes the old session and reconnects asynchronously
+        mode = target  // its didSet closes the old session and reconnects asynchronously
         if !hadSession && status != .connecting { connect() }
     }
 
@@ -461,9 +462,13 @@ final class AppState: ObservableObject {
             tasks.insert(TaskRecord(id: id, title: t.title, state: t.state, started: Date(), mode: effectiveMode.rawValue, notes: t.notes ?? []), at: 0)
         }
         HistoryStore.save(tasks)
-        if (t.state == "done" || t.state == "stopped"), let rec = tasks.first(where: { $0.id == id }), rec.mode == InputMode.dryRun.rawValue {
+        if (t.state == "done" || t.state == "stopped"), let rec = tasks.first(where: { $0.id == id }) {
             let note = rec.notes.last.map { ": " + L($0) } ?? ""
-            overlay.model.say(String(format: L("Dry run finished: planned %d steps, nothing was clicked or typed."), rec.steps.count) + note)
+            if rec.mode == InputMode.dryRun.rawValue {
+                overlay.model.say(String(format: L("Dry run finished: planned %d steps, nothing was clicked or typed."), rec.steps.count) + note)
+            } else if !note.isEmpty {
+                overlay.model.say(note)
+            }
         }
         demoProgress(t)
     }

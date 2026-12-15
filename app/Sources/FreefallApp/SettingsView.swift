@@ -264,6 +264,7 @@ struct SettingsView: View {
                 LabeledContent(L("Microphone")) { Text(L("System default")).foregroundStyle(P.ink2) }
                 LabeledContent(L("Format")) { Text(L("24 kHz mono, 40 ms chunks")).font(T.mono).foregroundStyle(P.ink2) }
                 Text(L("The microphone opens only while you hold the talk keys.")).font(T.callout).foregroundStyle(P.ink2)
+                Text(L("Live mode keeps the microphone open and watches the screen continuously. Turn Live on in the popover, then just speak normally; turn it off to stop.")).font(T.callout).foregroundStyle(P.ink2)
                 Text(String(format: L(state.talkToggle ? "Current voice shortcut: %@. Tap once to start, tap again to finish. You can also click the microphone button once to start and again to finish." : "Current push-to-talk shortcut: %@. Hold it to talk, release to send. You can also click the microphone button once to start and again to finish."), comboDisplay(state.talkCombo)))
                     .font(T.callout).foregroundStyle(P.ink2)
             }

@@ -378,7 +378,11 @@ public final class ClientSession {
         case EventType.labelUpdated:
             if let l = try? env.payload(LabelUpdated.self) {
                 if l.label == "Paused" || l.label == "Listening" { halt(nack: nil) }
-                overlay?.model.setLabel(l.label, detail: l.detail)
+                if live != nil && l.label == "Listening" {
+                    overlay?.model.set(state: .listening, text: L("Live listening"))
+                } else {
+                    overlay?.model.setLabel(l.label, detail: l.detail)
+                }
                 events.label(l)
             }
         case EventType.commands:
@@ -411,7 +415,11 @@ public final class ClientSession {
             if let l = try? env.payload(LiveState.self) {
                 live = l.on ? l : nil
                 if !l.on { voice.flush() }
-                overlay?.model.set(state: l.on ? .listening : .idle)
+                if l.on {
+                    overlay?.model.set(state: .listening, text: L("Live listening"))
+                } else {
+                    overlay?.model.set(state: .idle)
+                }
                 if let e = l.error { overlay?.model.showError(L(e)) }
                 events.liveState(l)
             }
@@ -423,7 +431,7 @@ public final class ClientSession {
         case EventType.liveActivity:
             if let a = try? env.payload(LiveActivity.self) {
                 if a.interrupted == true { voice.flush() }
-                if a.who == "user", a.active, !busy { overlay?.model.set(state: .listening, text: L("Listening now")) }
+                if a.who == "user", a.active, !busy { overlay?.model.set(state: .listening, text: L("Live listening")) }
                 events.liveActivity(a)
             }
         case EventType.clockReport:

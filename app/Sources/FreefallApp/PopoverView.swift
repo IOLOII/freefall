@@ -36,6 +36,7 @@ struct PopoverView: View {
         case .connecting: return (L("Connecting"), P.hold)
         case .unreachable: return (L("Not reachable"), P.cutaway)
         case .connected:
+            if state.live { return (L("Live active"), P.canopy) }
             let s = state.label
             return s == .idle ? (L("Ready"), P.landed) : (s.word, s.dot)
         }
@@ -110,7 +111,7 @@ struct PopoverView: View {
             Circle().fill(state.live ? P.canopy : P.ink3).frame(width: 6, height: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(L("Live")).font(T.label).foregroundStyle(P.ink)
-                Text(state.live ? (state.liveDetail ?? L("Listening and watching")) : L("Talk while it watches and acts"))
+                Text(state.live ? (state.liveDetail ?? L("Listening and watching")) : L("Turn Live on, then just speak normally. It hears you and watches the screen; turn it off to stop."))
                     .font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
             }
             Spacer()

@@ -38,7 +38,8 @@ struct PopoverView: View {
         case .connected:
             if state.live { return (L("Live active"), P.canopy) }
             let s = state.label
-            return s == .idle ? (L("Ready"), P.landed) : (s.word, s.dot)
+            if s == .idle || (s == .listening && !state.listening) { return (L("Ready"), P.landed) }
+            return (s.word, s.dot)
         }
     }
 

@@ -380,6 +380,10 @@ public final class ClientSession {
                 if l.label == "Paused" || l.label == "Listening" { halt(nack: nil) }
                 if live != nil && l.label == "Listening" {
                     overlay?.model.set(state: .listening, text: L("Live listening"))
+                } else if l.label == "Listening" {
+                    // Idle/waiting for command: hide the pill instead of
+                    // leaving a permanent "Listening" label on the desktop.
+                    overlay?.model.set(state: .idle)
                 } else {
                     overlay?.model.setLabel(l.label, detail: l.detail)
                 }
@@ -409,7 +413,7 @@ public final class ClientSession {
                 if t.state == "done" || t.state == "stopped" {
                     overlay?.model.clearBubble()
                     if live == nil && overlay?.model.state != .error {
-                        overlay?.model.set(state: .listening, text: L("Listening"))
+                        overlay?.model.set(state: .idle)
                     }
                 }
                 events.task(t)

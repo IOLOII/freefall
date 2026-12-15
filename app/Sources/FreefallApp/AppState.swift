@@ -69,6 +69,7 @@ final class AppState: ObservableObject {
     }
     @Published var talkCombo: String { didSet { defaults.set(talkCombo, forKey: "talkCombo") } }
     @Published var talkToggle: Bool { didSet { defaults.set(talkToggle, forKey: "talkToggle") } }
+    @Published var hotkeyRegistered: Bool = true
 
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
 

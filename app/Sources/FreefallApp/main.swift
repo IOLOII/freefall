@@ -43,13 +43,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
 
         installHotkey()
-        shortcutObserver = state.$talkCombo.dropFirst().sink { [weak self] _ in self?.installHotkey() }
+        shortcutObserver = state.$talkCombo.dropFirst().sink { [weak self] combo in self?.installHotkey(combo) }
         if !state.onboarded { show("onboarding") } else { state.connect() }
     }
 
-    func installHotkey() {
+    func installHotkey(_ combo: String? = nil) {
         hotkey = nil
-        hotkey = Hotkey(combo: state.talkCombo,
+        let spec = combo ?? state.talkCombo
+        hotkey = Hotkey(combo: spec,
                         down: { [weak self] in
                             guard let self else { return }
                             if self.state.talkToggle {
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                             guard let self, !self.state.talkToggle else { return }
                             self.state.stopListening()
                         })
+        state.hotkeyRegistered = hotkey != nil
     }
 
     func applicationWillTerminate(_ n: Notification) {

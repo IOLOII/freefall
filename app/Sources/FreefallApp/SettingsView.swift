@@ -244,6 +244,10 @@ struct SettingsView: View {
                 Toggle(L("Tap once to start, tap again to stop"), isOn: $state.talkToggle)
                 Text(L("Click the recorder, then press a new shortcut with Control, Option, Shift or Command. With tap-to-toggle on, press once to start talking and again to send; turn it off to hold-to-talk."))
                     .font(T.callout).foregroundStyle(P.ink2)
+                if !state.hotkeyRegistered {
+                    Text(L("This shortcut could not be registered. It may be used by the system; try another combination."))
+                        .font(T.callout).foregroundStyle(P.cutaway)
+                }
                 LabeledContent(L("Stop everything")) { Keycap(text: "Esc Esc") }
                 LabeledContent(L("Confirm / cancel")) { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
             }

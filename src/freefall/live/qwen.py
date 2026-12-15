@@ -22,9 +22,13 @@ See the Live mode section of the README.
 from __future__ import annotations
 
 import base64
+import json
+
+from websockets.exceptions import ConnectionClosed
 
 from ..types import Frame, ToolSpec
-from .openai import OpenAIRealtimeBackend
+from .base import LiveEvent
+from .openai import OpenAIRealtimeBackend, usage_from
 
 DEFAULT_BASE_URL = "https://dashscope-intl.aliyuncs.com/api-ws/v1"
 
@@ -43,7 +47,12 @@ class QwenOmniBackend(OpenAIRealtimeBackend):
             "modalities": ["text", "audio"] if self.speak else ["text"],
             "instructions": system,
             "input_audio_format": "pcm16",
-            "turn_detection": {"type": "server_vad", "silence_duration_ms": self.silence_ms},
+            "turn_detection": {
+                "type": "server_vad",
+                "silence_duration_ms": self.silence_ms,
+                "create_response": False,
+                "interrupt_response": True,
+            },
             "input_audio_transcription": {"model": "gummy-realtime-v1"},
         }
         if tools:
@@ -64,6 +73,53 @@ class QwenOmniBackend(OpenAIRealtimeBackend):
         await self._send({"type": "input_image_buffer.append", "image": frame.b64()})
         self.frames_sent += 1
         return True
+
+
+    async def events(self):
+        """DashScope's realtime events differ from OpenAI's in two places:
+        it needs an explicit response.create after a user transcript, and its
+        text deltas are called response.text.delta."""
+        while True:
+            try:
+                ev = json.loads(await self._ws.recv())
+            except ConnectionClosed as exc:
+                yield LiveEvent("error", text=f"closed ({exc.code})")
+                yield LiveEvent("closed")
+                return
+            kind = ev.get("type", "")
+            if kind == "conversation.item.input_audio_transcription.delta":
+                yield LiveEvent("transcript_in", text=ev.get("delta", ""))
+            elif kind == "conversation.item.input_audio_transcription.completed":
+                yield LiveEvent("transcript_in", text=ev.get("transcript", ""), final=True)
+                try:
+                    await self._send({"type": "response.create"})
+                except Exception as exc:
+                    yield LiveEvent("error", text=f"response.create: {exc}")
+            elif kind == "input_audio_buffer.speech_started":
+                yield LiveEvent("activity", active=True)
+            elif kind == "input_audio_buffer.speech_stopped":
+                yield LiveEvent("activity", active=False)
+            elif kind in ("response.text.delta", "response.output_text.delta", "response.output_audio_transcript.delta"):
+                yield LiveEvent("transcript_out", text=ev.get("delta", ""))
+            elif kind in ("response.audio.delta", "response.output_audio.delta"):
+                if ev.get("delta"):
+                    yield LiveEvent("audio_out", audio=base64.b64decode(ev["delta"]))
+            elif kind == "response.function_call_arguments.done":
+                try:
+                    args = json.loads(ev.get("arguments") or "{}")
+                except ValueError:
+                    args = {"_raw": ev.get("arguments")}
+                yield LiveEvent("tool_call", call_id=ev.get("call_id", ""), name=ev.get("name", ""), args=args)
+            elif kind == "response.done":
+                resp = ev.get("response") or {}
+                if resp.get("status") == "cancelled":
+                    yield LiveEvent("interrupted")
+                if resp.get("usage"):
+                    yield LiveEvent("usage", usage=usage_from(resp["usage"]))
+                yield LiveEvent("turn_complete")
+            elif kind == "error":
+                err = ev.get("error") or {}
+                yield LiveEvent("error", text=str(err.get("code") or err.get("message") or "error"))
 
 
 def create(model: str, config, **kw) -> QwenOmniBackend:

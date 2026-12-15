@@ -119,7 +119,14 @@ struct OnboardingView: View {
             }
         } else {
             HStack(spacing: 10) {
-                Button(L("Open System Settings")) { PermissionsModel.open(c.pane) }.buttonStyle(PrimaryButton())
+                Button(L("Open System Settings")) {
+                    if c.pane == "Privacy_Microphone" {
+                        PermissionsModel.requestMicrophone { _ in perms.refresh() }
+                    } else {
+                        PermissionsModel.open(c.pane)
+                        perms.refresh()
+                    }
+                }.buttonStyle(PrimaryButton())
                 Button(L("Not now")) { next() }.buttonStyle(SecondaryButton())
             }
             .padding(.bottom, 14)

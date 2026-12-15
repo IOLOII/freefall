@@ -22,6 +22,7 @@ struct SettingsView: View {
     }
 
     @ObservedObject var state: AppState
+    @StateObject var perms = PermissionsModel()
     @State var pane: Pane? = .general
 
     var body: some View {
@@ -59,6 +60,7 @@ struct SettingsView: View {
         }
         .tint(P.canopy)
         .frame(width: 700, height: 520)
+        .onAppear { perms.poll() }
     }
 
     var general: some View {
@@ -219,18 +221,20 @@ struct SettingsView: View {
                 Text(L("Off: the buddy, pills and popover are hidden from screen capture.")).font(T.callout).foregroundStyle(P.ink2)
             }
             Section(header: FormHeader(L("Permissions"))) {
-                permissionRow(L("Screen Recording"), CGPreflightScreenCaptureAccess(), "Privacy_ScreenCapture")
-                permissionRow(L("Accessibility"), AXIsProcessTrusted(), "Privacy_Accessibility")
-                permissionRow(L("Microphone"), MicStreamer.permission == .authorized, "Privacy_Microphone")
+                permissionRow(L("Screen Recording"), perms.screen) { PermissionsModel.open("Privacy_ScreenCapture") }
+                permissionRow(L("Accessibility"), perms.accessibility) { PermissionsModel.open("Privacy_Accessibility") }
+                permissionRow(L("Microphone"), perms.microphone) {
+                    PermissionsModel.requestMicrophone { _ in perms.refresh() }
+                }
             }
         }
     }
 
-    func permissionRow(_ name: String, _ ok: Bool, _ pane: String) -> some View {
+    func permissionRow(_ name: String, _ ok: Bool, _ action: @escaping () -> Void) -> some View {
         LabeledContent(name) {
             HStack {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? P.landed : P.ink3)
-                Button(L("Open")) { PermissionsModel.open(pane) }
+                Button(L("Open")) { action() }
             }
         }
     }

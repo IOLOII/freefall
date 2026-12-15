@@ -332,10 +332,22 @@ final class AppState: ObservableObject {
                 self.session?.sendAudio(c, seq: self.audioSeq)
             }
         }
-        do { try mic.start() } catch {
-            overlay.model.showError(L("Microphone unavailable"))
-            return
+        PermissionsModel.requestMicrophone { [weak self] ok in
+            guard let self, !self.live else { return }
+            guard ok else {
+                self.overlay.model.showError(L("Microphone unavailable"))
+                return
+            }
+            do {
+                try self.mic.start()
+                self.beginLive()
+            } catch {
+                self.overlay.model.showError(L("Microphone unavailable"))
+            }
         }
+    }
+
+    private func beginLive() {
         live = true
         liveDetail = "Starting"
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
@@ -361,12 +373,20 @@ final class AppState: ObservableObject {
         mic.onChunk = { [weak self] c in
             DispatchQueue.main.async { self?.sendAudioChunk(c) }
         }
-        do {
-            try mic.start()
-            listening = true
-            overlay.model.set(state: .listening, text: L("Listening now"))
-        } catch {
-            overlay.model.showError(L("Microphone unavailable"))
+        PermissionsModel.requestMicrophone { [weak self] ok in
+            guard let self else { return }
+            guard ok else {
+                self.overlay.model.showError(L("Microphone unavailable"))
+                return
+            }
+            guard !self.listening, !self.live else { return }
+            do {
+                try self.mic.start()
+                self.listening = true
+                self.overlay.model.set(state: .listening, text: L("Listening now"))
+            } catch {
+                self.overlay.model.showError(L("Microphone unavailable"))
+            }
         }
     }
 
@@ -479,21 +499,52 @@ enum HistoryStore {
     }
 }
 
-/// Permission checks; none of these prompt.
+/// Permission checks; live values poll while a permission view is on screen
+/// and refresh immediately when the app becomes active again.
 final class PermissionsModel: ObservableObject {
     @Published var screen = CGPreflightScreenCaptureAccess()
     @Published var accessibility = AXIsProcessTrusted()
     @Published var microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
     var timer: Timer?
+    var activationObserver: NSObjectProtocol?
+
+    static func requestMicrophone(_ done: @escaping (Bool) -> Void) {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            done(true)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { ok in
+                DispatchQueue.main.async { done(ok) }
+            }
+        default:
+            open("Privacy_Microphone")
+            done(false)
+        }
+    }
 
     func poll() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
+        refresh()
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.refresh() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+        if activationObserver == nil {
+            activationObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in self?.refresh() }
+        }
     }
     func refresh() {
-        screen = CGPreflightScreenCaptureAccess()
-        accessibility = AXIsProcessTrusted()
-        microphone = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let s = CGPreflightScreenCaptureAccess()
+        let a = AXIsProcessTrusted()
+        let m = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        if s != screen { screen = s }
+        if a != accessibility { accessibility = a }
+        if m != microphone { microphone = m }
+    }
+    deinit {
+        timer?.invalidate()
+        if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
     }
     static func open(_ pane: String) {
         if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") { NSWorkspace.shared.open(u) }

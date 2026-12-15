@@ -84,14 +84,22 @@ struct OverlayRootView: View {
                     .rotationEffect(.degrees(pose.tilt), anchor: UnitPoint(x: 16 / 28, y: 16 / 28))
                     .position(x: tip.x - 3 + 14 + pose.shake, y: tip.y - 3 + 14)
                     .allowsHitTesting(false)
-                if let b = model.bubble {
-                    let flip = center.x + 24 + 240 > size.width
-                    let w: CGFloat = 264, h: CGFloat = 140
-                    // Tail tip sits 16 pt from the body centre (bubble edge 24 pt).
+                if !model.chat.isEmpty {
+                    let w: CGFloat = 300, boxH: CGFloat = 380
+                    let flip = center.x + 16 + w > size.width
+                    let x = flip ? center.x - 16 - w / 2 : center.x + 16 + w / 2
+                    // Bottom-anchored above the pill so long conversations never overlap it.
+                    LiveChatPanel(lines: model.chat)
+                        .frame(width: w, height: boxH, alignment: .bottom)
+                        .position(x: x, y: center.y - 10 - boxH / 2)
+                        .allowsHitTesting(false)
+                } else if let b = model.bubble {
+                    let flip = center.x + 16 + 280 > size.width
+                    let w: CGFloat = 280, boxH: CGFloat = 180
                     let x = flip ? center.x - 16 - w / 2 : center.x + 16 + w / 2
                     SpeechBubble(bubble: b, time: pose.time, tailOnLeft: !flip)
-                        .frame(width: w, height: h, alignment: flip ? .trailing : .leading)
-                        .position(x: x, y: center.y)
+                        .frame(width: w, height: boxH, alignment: .bottom)
+                        .position(x: x, y: center.y - 10 - boxH / 2)
                         .allowsHitTesting(false)
                 }
                 // Pill: centred on the body centre, its centre 22 pt + half height below it.

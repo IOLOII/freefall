@@ -354,6 +354,7 @@ final class AppState: ObservableObject {
 
     private func beginLive() {
         live = true
+        overlay.model.clearChat()
         liveDetail = "Starting"
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
         overlay.model.set(state: .listening, text: L("Listening now"))
@@ -364,6 +365,7 @@ final class AppState: ObservableObject {
         live = false
         liveDetail = nil
         finishLiveTask(state: "stopped")
+        overlay.model.clearChat()
         mic.stop()
         if notify { session?.stopLive() }
         overlay.model.setMicLevel(0)
@@ -443,6 +445,7 @@ final class AppState: ObservableObject {
 
     /// Record each spoken Live turn in the same History as normal tasks.
     func liveTranscript(_ t: LiveTranscript) {
+        guard live else { return }
         let text = t.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.role == "user" {
             guard t.final == true, !text.isEmpty else { return }

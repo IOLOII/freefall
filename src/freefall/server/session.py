@@ -241,6 +241,7 @@ class Session:
             if not self.guard_tripped():
                 await self.emit("computer.label.updated", label=self.status)
             return
+        await self.emit("live.transcript", role="user", text=text, final=True)
         try:
             await self.start(text)
         except Exception as exc:

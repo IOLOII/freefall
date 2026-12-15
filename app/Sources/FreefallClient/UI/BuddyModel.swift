@@ -39,16 +39,22 @@ public final class BuddyModel: ObservableObject {
         public func expired(at time: Double) -> Bool {
             guard style == .say else { return false }
             let typed = min(0.9, 0.022 * Double(text.count))
-            let words = Double(text.split(separator: " ").count)
-            return time > start + typed + 3 + 0.04 * words + Theme.Duration.slow
+            let hold = min(30.0, 4.0 + 0.12 * Double(text.count))
+            return time > start + typed + hold + Theme.Duration.slow
         }
         public func opacity(at time: Double) -> Double {
             guard style == .say else { return 1 }
             let typed = min(0.9, 0.022 * Double(text.count))
-            let words = Double(text.split(separator: " ").count)
-            let fadeStart = start + typed + 3 + 0.04 * words
+            let hold = min(30.0, 4.0 + 0.12 * Double(text.count))
+            let fadeStart = start + typed + hold
             return time < fadeStart ? 1 : max(0, 1 - (time - fadeStart) / Theme.Duration.slow)
         }
+    }
+
+    public struct ChatLine: Identifiable, Equatable {
+        public let id: UUID
+        public var role: String
+        public var text: String
     }
 
     public struct Confirm: Equatable {
@@ -77,6 +83,7 @@ public final class BuddyModel: ObservableObject {
     @Published public var labelText: String = ""
     @Published public private(set) var pose = Pose()
     @Published public var bubble: Bubble?
+    @Published public var chat: [ChatLine] = []
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
@@ -135,6 +142,20 @@ public final class BuddyModel: ObservableObject {
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
     public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }
+
+    /// Keep the last few Live conversation turns on screen (never auto-expire).
+    public func updateChat(_ role: String, _ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty && chat.last?.role != role { return }
+        if let i = chat.indices.last, chat[i].role == role {
+            chat[i].text = text
+        } else {
+            chat.append(ChatLine(id: UUID(), role: role, text: text))
+        }
+        if chat.count > 5 { chat.removeFirst(chat.count - 5) }
+    }
+
+    public func clearChat() { if !chat.isEmpty { chat.removeAll() } }
 
     public func requestConfirm(id: String, summary: String, countdown: Double) {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: Self.now)

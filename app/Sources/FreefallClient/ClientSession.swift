@@ -425,7 +425,13 @@ public final class ClientSession {
             }
         case EventType.liveTranscript:
             if let t = try? env.payload(LiveTranscript.self) {
-                if t.role == "user" { overlay?.model.transcript(t.text) } else { overlay?.model.say(t.text) }
+                if live != nil {
+                    overlay?.model.updateChat(t.role, t.text)
+                } else if t.role == "user" {
+                    overlay?.model.transcript(t.text)
+                } else {
+                    overlay?.model.say(t.text)
+                }
                 events.liveTranscript(t)
             }
         case EventType.liveActivity:

@@ -297,8 +297,8 @@ public struct SpeechBubble: View {
                     .opacity(time.truncatingRemainder(dividingBy: 1) < 0.5 ? 1 : 0)
             }
         }
-        .lineLimit(4)
-        .frame(maxWidth: 240 - 24, alignment: .leading)
+        .lineLimit(6)
+        .frame(maxWidth: 280 - 24, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 9)
         .padding(.leading, 12 + (tailOnLeft ? 8 : 0))
@@ -307,5 +307,34 @@ public struct SpeechBubble: View {
         .opacity(bubble.opacity(at: time))
         .offset(y: -4 * (1 - bubble.opacity(at: time)))
         .accessibilityHidden(true)
+    }
+}
+
+
+/// Persistent stack of the latest Live conversation lines.
+public struct LiveChatPanel: View {
+    public let lines: [BuddyModel.ChatLine]
+
+    public init(lines: [BuddyModel.ChatLine]) { self.lines = lines }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(lines) { line in
+                HStack(alignment: .top, spacing: 6) {
+                    Text(line.role == "user" ? L("You") : "Freefall")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(line.role == "user" ? Theme.Palette.canopy : Theme.Palette.ink2)
+                        .frame(width: 42, alignment: .leading)
+                    Text(line.text)
+                        .font(Theme.Typography.bubble)
+                        .foregroundStyle(line.role == "user" ? Theme.Palette.ink2 : Theme.Palette.ink)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(12)
+        .frame(width: 300, alignment: .leading)
+        .floatingSurface(RoundedRectangle(cornerRadius: Theme.Radius.bubble), material: .regularMaterial)
     }
 }

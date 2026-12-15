@@ -25,7 +25,7 @@ public enum BrainLaunch {
 
     public static let providers: [Provider] = [
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
-                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
+                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: L("One key for many models: openrouter.ai/keys")),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
                  defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys"),
         Provider(name: "Anthropic", vendor: "anthropic", keyAccount: "ANTHROPIC_API_KEY",
@@ -33,9 +33,9 @@ public enum BrainLaunch {
         Provider(name: "Gemini", vendor: "gemini", keyAccount: "GEMINI_API_KEY",
                  defaultModel: "gemini-3.1-flash-lite", keyHint: "aistudio.google.com/apikey"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
-                 defaultModel: "qwen2.5vl:7b", keyHint: "Runs on this Mac with Ollama, no key needed"),
+                 defaultModel: "qwen2.5vl:7b", keyHint: L("Runs on this Mac with Ollama, no key needed")),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
-                 defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
+                 defaultModel: "demo", keyHint: L("A scripted model for a first look: no key, no network")),
     ]
 
     /// Every Keychain account the app can store (Settings > Models > API keys).
@@ -89,9 +89,9 @@ public enum BrainLaunch {
     /// in the app are not pushed to it.
     public static func externalBrainNote(brainURL: String, provider name: String, keySaved: Bool) -> String {
         let p = provider(named: name)
-        var note = "Using the brain already running at \(brainURL)."
+        var note = String(format: L("Using the brain already running at %@."), brainURL)
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Freefall, but this brain was started outside the app and uses its own environment (\(account))."
+            note += String(format: L(" Your %@ key is saved in Freefall, but this brain was started outside the app and uses its own environment (%@)."), p.name, account)
         }
         return note
     }
@@ -178,21 +178,21 @@ public enum BrainLaunch {
     public static func explain(logTail: String, port: Int) -> String {
         let t = logTail
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: make app"
+            return L("The brain's Python setup is incomplete. In the Freefall folder, run: make app")
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
-            return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
+            return String(format: L("Port %d is taken by another program. Quit it, or change the brain URL in Settings."), port)
         }
         if t.contains("must be private") {
-            return "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall"
+            return L("The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall")
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
-            return "The brain needs Python 3.11 or newer. Run: make app"
+            return L("The brain needs Python 3.11 or newer. Run: make app")
         }
         let last = t.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty }
         if let last, !last.isEmpty {
-            return "The brain stopped: \(last.prefix(160))"
+            return String(format: L("The brain stopped: %@"), String(last.prefix(160)))
         }
-        return "The brain did not start. See ~/Library/Logs/Freefall/brain.log"
+        return L("The brain did not start. See ~/Library/Logs/Freefall/brain.log")
     }
 }

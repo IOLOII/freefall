@@ -6,6 +6,7 @@ import SwiftUI
 /// turns mouse events on only while the pointer is over one. Never activates
 /// Freefall. `sharingType = .none` keeps it out of ScreenCaptureKit unless the
 /// user lets the model see Freefall.
+import FreefallCore
 final class OverlayPanel: NSPanel {
     let displayID: CGDirectDisplayID
 

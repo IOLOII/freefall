@@ -61,6 +61,13 @@ final class AppState: ObservableObject {
     @Published var letModelSeeFreefall: Bool { didSet { defaults.set(letModelSeeFreefall, forKey: "seeFreefall") } }
     @Published var onboarded: Bool { didSet { defaults.set(onboarded, forKey: "onboarded") } }
 
+    @Published var language: String {
+        didSet {
+            defaults.set(language, forKey: "language")
+            overlay.model.languageChanged()
+        }
+    }
+
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
 
     @Published var status: ConnectionStatus = .off
@@ -86,6 +93,8 @@ final class AppState: ObservableObject {
     var session: ClientSession?
     let mic = MicStreamer()
     var audioSeq: UInt32 = 0
+    var audioChunks: [Data] = []
+    var pendingAudioEnd = false
     var confirmStarted: [String: Date] = [:]
 
     init() {
@@ -102,6 +111,7 @@ final class AppState: ObservableObject {
         speed = d.object(forKey: "speed") as? Double ?? 0.5
         letModelSeeFreefall = d.bool(forKey: "seeFreefall")
         onboarded = d.bool(forKey: "onboarded")
+        language = d.string(forKey: "language") ?? AppLanguage.system.rawValue
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         tasks = HistoryStore.load()
@@ -132,7 +142,7 @@ final class AppState: ObservableObject {
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
         guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) needs a key. Paste it in Settings > Models."
+        return String(format: L("%@ needs a key. Paste it in Settings > Models."), p.name)
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
@@ -150,7 +160,7 @@ final class AppState: ObservableObject {
             openSession()
             return
         }
-        brainNote = brain.running ? nil : "Starting the brain"
+        brainNote = brain.running ? nil : L("Starting the brain")
         let accounts = keyAccountsForBrain
         brain.ensure(brainURL: brainURL, providerSpec: providerSpec, keys: { KeychainStore.keys(for: accounts) }) { [weak self] outcome in
             guard let self else { return }
@@ -202,6 +212,17 @@ final class AppState: ObservableObject {
         s.events.connected = { [weak self, weak s] _ in
             guard let self, let s, self.session === s else { return }
             self.status = .connected
+            // Voice captured while the brain was still starting is sent first.
+            let chunks = self.audioChunks
+            self.audioChunks.removeAll()
+            for c in chunks {
+                self.audioSeq &+= 1
+                s.sendAudio(c, seq: self.audioSeq)
+            }
+            if self.pendingAudioEnd {
+                self.pendingAudioEnd = false
+                s.endAudio()
+            }
             let queued = self.pendingText
             self.pendingText.removeAll()
             queued.forEach { self.session?.sendText($0) }
@@ -252,7 +273,7 @@ final class AppState: ObservableObject {
     /// the picked model, or the scripted Demo model when no key is set.
     func runDemo() {
         if let missing = missingKey {
-            demo = .failed(missing + " Or go back and pick the Demo model.")
+            demo = .failed(missing + L(" Or go back and pick the Demo model."))
             return
         }
         demo = .running
@@ -270,7 +291,7 @@ final class AppState: ObservableObject {
         guard t.task_id == demoTaskID, t.state == "done" || t.state == "stopped" else { return }
         let planned = tasks.first { $0.id == t.task_id }?.steps.count ?? 0
         demo = t.state == "done" ? .done(planned: planned, said: demoSaid)
-            : .failed(t.notes?.last ?? "The dry run stopped before it finished.")
+            : .failed(t.notes?.last ?? L("The dry run stopped before it finished."))
         forcedMode = nil
         connect()
     }
@@ -300,12 +321,14 @@ final class AppState: ObservableObject {
         if listening { stopListening() }
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }
         mic.onChunk = { [weak self] c in
-            guard let self, self.live else { return }
-            self.audioSeq &+= 1
-            self.session?.sendAudio(c, seq: self.audioSeq)
+            DispatchQueue.main.async {
+                guard let self, self.live else { return }
+                self.audioSeq &+= 1
+                self.session?.sendAudio(c, seq: self.audioSeq)
+            }
         }
         do { try mic.start() } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError(L("Microphone unavailable"))
             return
         }
         live = true
@@ -331,16 +354,14 @@ final class AppState: ObservableObject {
         session?.resumeInput()
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }
         mic.onChunk = { [weak self] c in
-            guard let self else { return }
-            self.audioSeq &+= 1
-            self.session?.sendAudio(c, seq: self.audioSeq)
+            DispatchQueue.main.async { self?.sendAudioChunk(c) }
         }
         do {
             try mic.start()
             listening = true
             overlay.model.set(state: .listening)
         } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError(L("Microphone unavailable"))
         }
     }
 
@@ -348,8 +369,22 @@ final class AppState: ObservableObject {
         guard listening, !live else { return }
         mic.stop()
         listening = false
-        session?.endAudio()
+        if let session, status == .connected {
+            // After the chunks already queued on the main queue, so PCM arrives first.
+            DispatchQueue.main.async { session.endAudio() }
+        } else {
+            pendingAudioEnd = true
+        }
         overlay.model.set(state: .thinking)
+    }
+
+    private func sendAudioChunk(_ c: Data) {
+        if let session, status == .connected {
+            audioSeq &+= 1
+            session.sendAudio(c, seq: audioSeq)
+        } else {
+            audioChunks.append(c)
+        }
     }
 
     // MARK: - Task bookkeeping

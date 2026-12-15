@@ -1,4 +1,5 @@
 import FreefallClient
+import FreefallCore
 import SwiftUI
 
 /// History: tasks by day, each action with its six clocks
@@ -18,7 +19,7 @@ struct HistoryView: View {
         for t in filtered {
             if cal.isDateInToday(t.started) { today.append(t) } else if cal.isDateInYesterday(t.started) { yesterday.append(t) } else { earlier.append(t) }
         }
-        return [("Today", today), ("Yesterday", yesterday), ("Earlier", earlier)].filter { !$0.1.isEmpty }
+        return [(L("Today"), today), (L("Yesterday"), yesterday), (L("Earlier"), earlier)].filter { !$0.1.isEmpty }
     }
 
     var body: some View {
@@ -30,13 +31,13 @@ struct HistoryView: View {
                     }
                 }
             }
-            .searchable(text: $query, placement: .sidebar, prompt: "Search tasks")
+            .searchable(text: $query, placement: .sidebar, prompt: L("Search tasks"))
             .navigationSplitViewColumnWidth(230)
         } detail: {
             if let t = state.tasks.first(where: { $0.id == selection }) ?? state.tasks.first(where: { $0.state != "active" }) ?? state.tasks.first {
                 detail(t)
             } else {
-                Text("No tasks yet").font(T.body).foregroundStyle(P.ink2)
+                Text(L("No tasks yet")).font(T.body).foregroundStyle(P.ink2)
             }
         }
         .tint(P.canopy)
@@ -82,12 +83,12 @@ struct HistoryView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    Button("Replay in Dry-run") {
+                    Button(L("Replay in Dry-run")) {
                         state.mode = .dryRun
                         state.ask(t.title)
                     }.buttonStyle(SecondaryButton())
-                    Button("Copy log") {
-                        let log = t.steps.map { "\($0.line)\t\(String(format: "%.2f s", $0.totalMs / 1000))" }.joined(separator: "\n")
+                    Button(L("Copy log")) {
+                        let log = t.steps.map { "\($0.line)\t\(String(format: L("%.2f s"), $0.totalMs / 1000))" }.joined(separator: "\n")
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(log, forType: .string)
                     }.buttonStyle(SecondaryButton())
@@ -101,14 +102,15 @@ struct HistoryView: View {
 
     func meta(_ t: TaskRecord, waited: Double) -> String {
         let cal = Calendar.current
-        let day = cal.isDateInToday(t.started) ? "Today" : cal.isDateInYesterday(t.started) ? "Yesterday"
+        let day = cal.isDateInToday(t.started) ? L("Today") : cal.isDateInYesterday(t.started) ? L("Yesterday")
             : t.started.formatted(.dateTime.day().month(.abbreviated))
-        var s = "\(day) \(t.started.formatted(date: .omitted, time: .shortened)) · \(t.mode.capitalized) · \(t.steps.count) actions · \(String(format: "%.1f s", t.duration))"
-        if waited > 0 { s += String(format: ", %.1f s of it waiting for you", waited / 1000) }
+        let mode = InputMode(rawValue: t.mode)?.title ?? t.mode.capitalized
+        var s = "\(day) \(t.started.formatted(date: .omitted, time: .shortened)) · \(mode) · \(String(format: L("%d actions"), t.steps.count)) · \(formatDuration(t.duration))"
+        if waited > 0 { s += String(format: L(", %.1f s of it waiting for you"), waited / 1000) }
         return s
     }
 
-    static let clockNames = ["See", "Send", "Think", "Act", "App", "Check"]
+    static var clockNames: [String] { [L("See"), L("Send"), L("Think"), L("Act"), L("App"), L("Check")] }
     static let clockColors: [Color] = [P.ink3, P.ink3.opacity(0.5), P.canopy, P.canopyHi.opacity(0.6), P.sky, P.sky.opacity(0.45)]
 
     var legend: some View {
@@ -121,7 +123,7 @@ struct HistoryView: View {
             }
             HStack(spacing: 4) {
                 Hatch().frame(width: 8, height: 8).clipShape(RoundedRectangle(cornerRadius: 2))
-                Text("Waited for you").font(T.caption).foregroundStyle(P.ink2)
+                Text(L("Waited for you")).font(T.caption).foregroundStyle(P.ink2)
             }
         }
         .accessibilityHidden(true)
@@ -157,7 +159,7 @@ struct HistoryView: View {
                 }
                 .frame(width: width, height: 10, alignment: .leading)
                 if let waited = s.waitedMs, waited > 0 {
-                    Text(String(format: "waited %.1f s for you", waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
+                    Text(String(format: L("waited %.1f s for you"), waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
                 }
             }
             .help(zip(Self.clockNames, values).map { "\($0) \(Int($1)) ms" }.joined(separator: "  "))
@@ -167,7 +169,7 @@ struct HistoryView: View {
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Action \(n), \(s.text), \(String(format: "%.1f", s.totalMs / 1000)) seconds: think \(Int(s.think ?? 0)) milliseconds, act \(Int(s.act ?? 0))")
+        .accessibilityLabel(String(format: L("Action %d, %@, %.1f seconds: think %d milliseconds, act %d"), n, s.text, s.totalMs / 1000, Int(s.think ?? 0), Int(s.act ?? 0)))
     }
 }
 

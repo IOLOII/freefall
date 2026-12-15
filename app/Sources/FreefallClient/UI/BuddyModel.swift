@@ -6,6 +6,7 @@ import SwiftUI
 /// State of the companion and everything around it (label pill, bubble,
 /// confirmation pill, ink). Positions are Quartz global points. Advanced at
 /// 60 Hz by `OverlayController`; views read `pose` and the published fields.
+import FreefallCore
 public final class BuddyModel: ObservableObject {
     public struct Pose: Equatable {
         public var tip: CGPoint = .zero
@@ -109,15 +110,17 @@ public final class BuddyModel: ObservableObject {
 
     // MARK: - Commands from the session
 
+    public func languageChanged() { objectWillChange.send() }
+
     public func setLabel(_ label: String, detail: String? = nil) {
         let s = BuddyState(label: label)
-        set(state: s, text: s == .working ? String((detail ?? label).prefix(28)) : (s == .idle ? "" : label))
+        set(state: s, text: s == .working ? String((detail ?? label).prefix(28)) : (s == .idle ? "" : L(label)))
     }
 
     public func set(state s: BuddyState, text: String? = nil) {
         let changed = s != state
         state = s
-        labelText = text ?? s.word
+        labelText = text ?? L(s.word)
         if changed {
             lastStateChange = Self.now
             Announcer.shared.announce("Freefall is \(labelText.isEmpty ? "idle" : labelText)")
@@ -128,7 +131,7 @@ public final class BuddyModel: ObservableObject {
         if s != .waiting { confirm = nil }
     }
 
-    public func showError(_ text: String) { set(state: .error, text: String(text.prefix(40))) }
+    public func showError(_ text: String) { set(state: .error, text: String(L(text).prefix(40))) }
 
     public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
     public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }

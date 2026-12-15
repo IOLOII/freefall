@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Freefall design tokens. Every colour, font,
 /// radius, spring and timing used by the overlay and the app comes from here.
+import FreefallCore
 public enum Theme {
     /// Light/dark colour from two hex values (alpha optional).
     static func dynamic(_ light: UInt32, _ dark: UInt32, la: CGFloat = 1, da: CGFloat = 1) -> Color {
@@ -127,13 +128,13 @@ public enum BuddyState: String, CaseIterable, Sendable {
     public var word: String {
         switch self {
         case .idle: return ""
-        case .listening: return "Listening"
-        case .thinking: return "Thinking"
-        case .working: return "Working"
-        case .waiting: return "Waiting for you"
-        case .paused: return "Paused"
-        case .error: return "Error"
-        case .done: return "Done"
+        case .listening: return L("Listening")
+        case .thinking: return L("Thinking")
+        case .working: return L("Working")
+        case .waiting: return L("Waiting for you")
+        case .paused: return L("Paused")
+        case .error: return L("Error")
+        case .done: return L("Done")
         }
     }
 

@@ -53,7 +53,7 @@ struct ModeSegments: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(disabled ? "Turn on Allow Drive mode in Settings first" : m.note)
+                .help(disabled ? L("Turn on Allow Drive mode in Settings first") : m.note)
                 .accessibilityLabel(m.title)
                 .accessibilityAddTraits(mode == m ? .isSelected : [])
             }
@@ -67,16 +67,16 @@ struct ModeSegments: View {
 extension InputMode {
     var title: String {
         switch self {
-        case .dryRun: return "Dry-run"
-        case .background: return "Background"
-        case .drive: return "Drive"
+        case .dryRun: return L("Dry-run")
+        case .background: return L("Background")
+        case .drive: return L("Drive")
         }
     }
     var note: String {
         switch self {
-        case .dryRun: return "Shows what it would do. Nothing is clicked."
-        case .background: return "Works inside the target app. Your pointer stays put."
-        case .drive: return "Uses your real mouse and keyboard. Move to take over."
+        case .dryRun: return L("Shows what it would do. Nothing is clicked.")
+        case .background: return L("Works inside the target app. Your pointer stays put.")
+        case .drive: return L("Uses your real mouse and keyboard. Move to take over.")
         }
     }
 }
@@ -169,7 +169,7 @@ struct CanopySwitch: ToggleStyle {
                 .animation(Theme.Motion.snappy, value: configuration.isOn)
             }
             .buttonStyle(.plain)
-            .accessibilityValue(configuration.isOn ? "on" : "off")
+            .accessibilityValue(L(configuration.isOn ? "on" : "off"))
         }
     }
 }
@@ -181,8 +181,8 @@ struct FormHeader: View {
 }
 
 func formatDuration(_ s: Double) -> String {
-    if s < 10 { return String(format: "%.1f s", s) }
-    if s < 60 { return String(format: "%.0f s", s) }
-    if s < 3600 { return String(format: "%.0f min", s / 60) }
-    return String(format: "%.0f h", s / 3600)
+    if s < 10 { return String(format: L("%.1f s"), s) }
+    if s < 60 { return String(format: L("%.0f s"), s) }
+    if s < 3600 { return String(format: L("%.0f min"), s / 60) }
+    return String(format: L("%.0f h"), s / 3600)
 }

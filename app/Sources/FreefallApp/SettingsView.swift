@@ -140,6 +140,15 @@ struct SettingsView: View {
                         .onSubmit { state.brainSettingsChanged() }
                 }
             }
+            Section(header: FormHeader(L("Live mode"))) {
+                LabeledContent(L("Live model")) {
+                    TextField("qwen:qwen3.8-omni-flash-realtime", text: $state.liveProvider)
+                        .font(T.mono).textFieldStyle(.roundedBorder).frame(width: 250)
+                        .onSubmit { state.brainSettingsChanged() }
+                }
+                Text(L("Live needs a realtime model and its API key. Qwen Omni realtime uses DASHSCOPE_API_KEY; Gemini Live uses GEMINI_API_KEY; OpenAI Realtime uses OPENAI_API_KEY."))
+                    .font(T.callout).foregroundStyle(P.ink2)
+            }
         }
     }
 

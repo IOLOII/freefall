@@ -23,25 +23,49 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: $selection) {
-                ForEach(groups, id: \.0) { g in
-                    Section(g.0) {
-                        ForEach(g.1) { t in row(t).tag(t.id) }
+        // A plain split keeps the sidebar at a fixed width. NavigationSplitView
+        // with a hidden title bar could shift the whole window when the detail
+        // changed from a short task to a long one.
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 11, weight: .medium)).foregroundStyle(P.ink3)
+                    TextField("", text: $query, prompt: Text(L("Search tasks")))
+                        .textFieldStyle(.plain).font(T.body).foregroundStyle(P.ink)
+                }
+                .padding(.horizontal, 8)
+                .frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(P.surface))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(P.hairline, lineWidth: 0.5))
+                .padding(.horizontal, 8).padding(.vertical, 8)
+                List(selection: $selection) {
+                    ForEach(groups, id: \.0) { g in
+                        Section(g.0) {
+                            ForEach(g.1) { t in row(t).tag(t.id) }
+                        }
                     }
                 }
+                .listStyle(.sidebar)
             }
-            .searchable(text: $query, placement: .sidebar, prompt: L("Search tasks"))
-            .navigationSplitViewColumnWidth(230)
-        } detail: {
-            if let t = state.tasks.first(where: { $0.id == selection }) ?? state.tasks.first(where: { $0.state != "active" }) ?? state.tasks.first {
-                detail(t)
-            } else {
-                Text(L("No tasks yet")).font(T.body).foregroundStyle(P.ink2)
+            .frame(width: 230)
+            .background(.regularMaterial)
+
+            Divider().overlay(P.hairline)
+
+            Group {
+                if let t = state.tasks.first(where: { $0.id == selection }) ?? state.tasks.first(where: { $0.state != "active" }) ?? state.tasks.first {
+                    detail(t)
+                } else {
+                    Text(L("No tasks yet")).font(T.body).foregroundStyle(P.ink2)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(P.surface)
         }
         .tint(P.canopy)
         .frame(width: 780, height: 520)
+        .clipped()
         .onAppear {
             if selection == nil { selection = (state.tasks.first { $0.state != "active" } ?? state.tasks.first)?.id }
         }

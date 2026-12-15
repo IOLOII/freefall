@@ -279,6 +279,20 @@ final class AppState: ObservableObject {
         draft = ""
     }
 
+    /// Replay a history task in Dry-run without racing a mode-switch reconnect.
+    func replay(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        if mode == .dryRun {
+            ask(t)
+            return
+        }
+        pendingText.append(t)
+        let hadSession = session != nil
+        mode = .dryRun  // its didSet closes the old session and reconnects asynchronously
+        if !hadSession && status != .connecting { connect() }
+    }
+
     // MARK: - First-run dry run
 
     var demoSaid = ""
@@ -381,7 +395,7 @@ final class AppState: ObservableObject {
     func startListening() {
         guard !listening, !live else { return }
         overlay.model.clearBubble()
-        if session == nil || status != .connected { connect() }
+        if session == nil && status != .connecting { connect() }
         session?.resumeInput()
         mic.onLevel = { [weak self] lv in DispatchQueue.main.async { self?.overlay.model.setMicLevel(lv) } }
         mic.onChunk = { [weak self] c in

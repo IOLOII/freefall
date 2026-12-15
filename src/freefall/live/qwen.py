@@ -60,6 +60,7 @@ class QwenOmniBackend(OpenAIRealtimeBackend):
                 {"type": "function", "name": t.name, "description": t.description, "parameters": t.parameters}
                 for t in tools
             ]
+            session["tool_choice"] = "auto"
         return {"type": "session.update", "session": session}
 
     async def send_audio(self, pcm: bytes, rate: int) -> None:

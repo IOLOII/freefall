@@ -84,6 +84,7 @@ public final class BuddyModel: ObservableObject {
     @Published public private(set) var pose = Pose()
     @Published public var bubble: Bubble?
     @Published public var chat: [ChatLine] = []
+    var chatExpires: Double = 0
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
@@ -162,9 +163,13 @@ public final class BuddyModel: ObservableObject {
             chat.append(ChatLine(id: UUID(), role: role, text: text))
         }
         if chat.count > 5 { chat.removeFirst(chat.count - 5) }
+        chatExpires = Self.now + min(18, 6 + 0.08 * Double(text.count))
     }
 
-    public func clearChat() { if !chat.isEmpty { chat.removeAll() } }
+    public func clearChat() {
+        if !chat.isEmpty { chat.removeAll() }
+        chatExpires = 0
+    }
 
     public func requestConfirm(id: String, summary: String, countdown: Double) {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: Self.now)
@@ -268,6 +273,7 @@ public final class BuddyModel: ObservableObject {
         }
         if let r = stateReset, t > r { stateReset = nil; set(state: .idle, text: "") }
         if let b = bubble, b.expired(at: t) { bubble = nil }
+        if !chat.isEmpty, chatExpires > 0, t > chatExpires { chat.removeAll(); chatExpires = 0 }
         if let c = confirm, c.remaining(at: t) <= 0 { answerConfirm(false) }  // time-out means no
         if ink.contains(where: { $0.until < t }) { ink.removeAll { $0.until < t } }
         if let r = ripple, t - r.time > 0.6 { ripple = nil }

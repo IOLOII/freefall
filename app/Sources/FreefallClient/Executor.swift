@@ -241,7 +241,23 @@ public final class Executor {
             break
         }
 
-        guard let pid = targetPID(at: cursor) else { return fail("no_target_app") }
+        guard let pid = targetPID(at: cursor) else {
+            // No target app (for example when replaying from Freefall's own
+            // window): keyboard-only steps still work through system events,
+            // without moving the pointer. This also lets global shortcuts like
+            // Cmd+Space open Spotlight.
+            if cursor == nil {
+                let t = clock.now()
+                do {
+                    try postAll(planned, to: .system)
+                } catch {
+                    return fail("\(error)")
+                }
+                return ExecOutcome(ok: true, via: planned.isEmpty ? "noop" : "hid-events",
+                                   postedAt: t, planned: planned)
+            }
+            return fail("no_target_app")
+        }
         if !held.isEmpty && lastPID != pid {
             releaseAll()
             return fail("target_changed")

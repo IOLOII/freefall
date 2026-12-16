@@ -131,6 +131,7 @@ private let zhHans: [String: String] = [
     "Run the permission guide again": "重新运行权限引导",
     "All three are on.": "三个权限都已开启。",
     "After you turn it on, quit and reopen Freefall for it to take effect.": "打开开关后，请退出并重新打开 Freefall 才能生效。",
+    "No dialog? Reset and ask again": "没有弹出授权框？重置后重新请求",
     "Screen Recording": "屏幕录制",
     "Accessibility": "辅助功能",
     "Microphone": "麦克风",

@@ -135,6 +135,10 @@ struct OnboardingView: View {
                     }
                 }.buttonStyle(PrimaryButton())
                 Button(L("Not now")) { next() }.buttonStyle(SecondaryButton())
+                if c.pane == "Privacy_ScreenCapture" {
+                    Button(L("No dialog? Reset and ask again")) { Self.resetScreenPermission() }
+                        .buttonStyle(LinkButton())
+                }
             }
             .padding(.bottom, 14)
             VStack(alignment: .leading, spacing: 4) {
@@ -244,6 +248,21 @@ struct OnboardingView: View {
                     .disabled(state.demo == .running)
                 Button(L("Skip")) { next() }.buttonStyle(SecondaryButton())
             }
+        }
+    }
+
+    /// macOS asks for Screen Recording only once per bundle: a dismissed or
+    /// denied dialog means it never asks again, and the System Settings row
+    /// never appears. Resetting the bundle's ScreenCapture state makes the next
+    /// launch ask again. Needs a relaunch, so the app restarts itself.
+    static func resetScreenPermission() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        p.arguments = ["reset", "ScreenCapture", Bundle.main.bundleIdentifier ?? "ai.freefall.app"]
+        try? p.run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            NSWorkspace.shared.open(Bundle.main.bundleURL)
+            NSApp.terminate(nil)
         }
     }
 

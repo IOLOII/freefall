@@ -162,41 +162,25 @@ struct HistoryView: View {
 
     func actionRow(_ n: Int, _ s: Step, scale: Double) -> some View {
         let values = [s.see, s.send, s.think, s.act, s.app, s.check].map { $0 ?? 0 }
-        let width: Double = 230
         return HStack(spacing: 10) {
-            Text("\(n)").font(T.mono).foregroundStyle(P.ink3).frame(width: 16, alignment: .leading)
+            Text("\(n)").font(T.mono).foregroundStyle(P.ink3).frame(width: 14, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(s.line).font(T.mono).foregroundStyle(P.ink).lineLimit(1)
-                Text(s.text).font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+                Text(s.line).font(T.mono).foregroundStyle(P.ink).lineLimit(1).truncationMode(.tail)
+                Text(s.text).font(T.caption).foregroundStyle(P.ink3).lineLimit(1).truncationMode(.tail)
             }
-            .frame(width: 170, alignment: .leading)
-            Image(systemName: s.ok ? "checkmark" : "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(s.ok ? P.canopy : P.cutaway)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 1) {
-                    ForEach(0..<6) { i in
-                        let w = max(0, values[i] / scale * width)
-                        if w > 0 {
-                            if i == 3, let waited = s.waitedMs, waited > 0 {
-                                let ww = min(w, waited / scale * width)
-                                HStack(spacing: 0) {
-                                    RoundedRectangle(cornerRadius: 2).fill(Self.clockColors[3]).frame(width: max(1, w - ww))
-                                    Hatch().frame(width: ww).clipShape(RoundedRectangle(cornerRadius: 2))
-                                }
-                            } else {
-                                RoundedRectangle(cornerRadius: 2).fill(Self.clockColors[i]).frame(width: max(1.5, w))
-                            }
-                        }
-                    }
-                }
-                .frame(width: width, height: 10, alignment: .leading)
-                if let waited = s.waitedMs, waited > 0 {
-                    Text(String(format: L("waited %.1f s for you"), waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
-                }
-            }
-            .help(zip(Self.clockNames, values).map { "\($0) \(Int($1)) ms" }.joined(separator: "  "))
-            Spacer()
-            Text(String(format: "%.2f s", s.totalMs / 1000)).font(T.monoStrong.monospacedDigit()).foregroundStyle(P.ink)
-                .fixedSize().frame(width: 58, alignment: .trailing)
+            .frame(width: 158, alignment: .leading)
+            // Fixed width: a checkmark and an xmark are not the same width, and
+            // without this the bars start at a different x on each row.
+            Image(systemName: s.ok ? "checkmark" : "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(s.ok ? P.canopy : P.cutaway)
+                .frame(width: 12)
+            ClockBar(values: values, scale: scale, waited: s.waitedMs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .help(zip(Self.clockNames, values).map { "\($0) \(Int($1)) ms" }.joined(separator: "  "))
+            Text(String(format: "%.2f s", s.totalMs / 1000))
+                .font(T.monoStrong.monospacedDigit()).foregroundStyle(P.ink)
+                .fixedSize().frame(width: 54, alignment: .trailing)
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .ignore)
@@ -218,5 +202,51 @@ struct Hatch: View {
                 x += 4
             }
         }
+    }
+}
+
+
+/// The six clocks of one action, drawn on the width the row actually has.
+/// A fixed bar width used to overflow the detail pane on long tasks, which
+/// pushed the seconds column around.
+struct ClockBar: View {
+    let values: [Double]
+    let scale: Double
+    let waited: Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            GeometryReader { g in
+                segments(width: max(1, g.size.width))
+            }
+            .frame(height: 10)
+            if let w = waited, w > 0 {
+                Text(String(format: L("waited %.1f s for you"), w / 1000))
+                    .font(.system(size: 9.5)).foregroundStyle(P.hold)
+            }
+        }
+    }
+
+    private func segments(width: CGFloat) -> some View {
+        let denom = max(1, scale)
+        return HStack(spacing: 1) {
+            ForEach(0..<6, id: \.self) { i in
+                let w = CGFloat(max(0, values[i] / denom)) * width
+                if w > 0 {
+                    if i == 3, let waited, waited > 0 {
+                        let ww = min(w, CGFloat(waited / denom) * width)
+                        HStack(spacing: 0) {
+                            RoundedRectangle(cornerRadius: 2).fill(HistoryView.clockColors[3])
+                                .frame(width: max(1, w - ww))
+                            Hatch().frame(width: ww).clipShape(RoundedRectangle(cornerRadius: 2))
+                        }
+                    } else {
+                        RoundedRectangle(cornerRadius: 2).fill(HistoryView.clockColors[i])
+                            .frame(width: max(1.5, w))
+                    }
+                }
+            }
+        }
+        .frame(width: width, height: 10, alignment: .leading)
     }
 }

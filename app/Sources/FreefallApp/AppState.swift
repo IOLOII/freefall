@@ -588,13 +588,26 @@ final class PermissionsModel: ObservableObject {
     var timer: Timer?
     var activationObserver: NSObjectProtocol?
 
+    /// One dialog at a time: while a request is open, later callers wait for the
+    /// same answer instead of asking again (which macOS would show twice).
+    private static var micAsking = false
+    private static var micWaiting: [(Bool) -> Void] = []
+
     static func requestMicrophone(_ done: @escaping (Bool) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:
             done(true)
         case .notDetermined:
+            if micAsking { micWaiting.append(done); return }
+            micAsking = true
             AVCaptureDevice.requestAccess(for: .audio) { ok in
-                DispatchQueue.main.async { done(ok) }
+                DispatchQueue.main.async {
+                    micAsking = false
+                    let waiting = micWaiting
+                    micWaiting.removeAll()
+                    done(ok)
+                    waiting.forEach { $0(ok) }
+                }
             }
         default:
             open("Privacy_Microphone")

@@ -53,6 +53,27 @@ public struct CaptureOptions: Sendable {
 /// Continuous ScreenCaptureKit capture of one display, change-gated by
 /// SCFrameStatus plus a cheap luma diff, downscaled, JPEG, session-clock
 /// timestamped, with strictly increasing sequence numbers.
+/// Asks for Screen Recording at most once per launch.
+///
+/// macOS shows one dialog per request; calling it again (or letting
+/// ScreenCaptureKit ask a second time) pops the same dialog twice. A grant also
+/// needs the app reopened, so repeating the request never helps.
+public enum ScreenPermission {
+    static var asked = false
+    static let lock = NSLock()
+
+    /// One attempt per launch: true when capture may start now.
+    public static func ensure() -> Bool {
+        if CGPreflightScreenCaptureAccess() { return true }
+        lock.lock()
+        let first = !asked
+        asked = true
+        lock.unlock()
+        guard first else { return false }
+        return CGRequestScreenCaptureAccess()
+    }
+}
+
 public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     public let options: CaptureOptions
     let clock: SessionClock

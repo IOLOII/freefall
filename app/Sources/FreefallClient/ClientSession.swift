@@ -159,6 +159,11 @@ public final class ClientSession {
     }
 
     func startCapture() {
+        guard ScreenPermission.ensure() else {
+            capturing = false
+            events.log("capture: Screen Recording is not granted yet (Settings > Privacy)")
+            return
+        }
         let c = ScreenCapturer(options: configCapture(), clock: clock) { [weak self] f in
             DispatchQueue.main.async { self?.sendFrame(f) }
         }

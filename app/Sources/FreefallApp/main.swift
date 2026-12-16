@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.contentViewController = NSHostingController(rootView: PopoverView(
             state: state, openSettings: { [weak self] in self?.show("settings") }, openHistory: { [weak self] in self?.show("history") }))
 
+        state.openOnboarding = { [weak self] in self?.show("onboarding") }
         state.overlay.model.visible = state.showBuddy
         state.overlay.model.followPointer = state.followCursor
         state.overlay.show()
@@ -42,10 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self?.statusItem?.button?.setAccessibilityLabel(s == .idle ? "Freefall" : String(format: L("Freefall, %@"), s.word))
         }
 
-        // Ask for Screen Recording before the brain starts: the request is what
-        // creates the app's row in System Settings, and a brain failure must not
-        // hide it. ScreenPermission asks at most once per launch.
-        _ = ScreenPermission.ensure()
+        // A normal launch asks for Screen Recording before the brain starts: the
+        // request is what creates the app's row in System Settings, and a brain
+        // failure must not hide it. A first launch leaves this to the guide,
+        // which explains each permission, so one dialog is never shown twice.
+        if state.onboarded { _ = ScreenPermission.ensure() }
         installHotkey()
         shortcutObserver = state.$talkCombo.dropFirst().sink { [weak self] combo in self?.installHotkey(combo) }
         if !state.onboarded { show("onboarding") } else { state.connect() }

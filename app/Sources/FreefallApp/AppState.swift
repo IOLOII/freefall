@@ -98,6 +98,8 @@ final class AppState: ObservableObject {
     var forcedMode: InputMode?
     var session: ClientSession?
     let mic = MicStreamer()
+    /// Set by the app shell: reopen the step-by-step permission guide.
+    var openOnboarding: (() -> Void)?
     var audioSeq: UInt32 = 0
     var serverTaskIDs: [String: String] = [:]
     var liveTaskID: String?

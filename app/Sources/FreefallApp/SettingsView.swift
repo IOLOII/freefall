@@ -252,6 +252,8 @@ struct SettingsView: View {
                 Text(L("Off: the buddy, pills and popover are hidden from screen capture.")).font(T.callout).foregroundStyle(P.ink2)
             }
             Section(header: FormHeader(L("Permissions"))) {
+                Text(L("Freefall needs three permissions, in this order: Microphone, Screen Recording and Accessibility. Turn each on below; after Screen Recording, quit and reopen Freefall."))
+                    .font(T.callout).foregroundStyle(P.ink2)
                 permissionRow(L("Screen Recording"), perms.screen) {
                     _ = ScreenPermission.request()
                     PermissionsModel.open("Privacy_ScreenCapture")
@@ -265,6 +267,13 @@ struct SettingsView: View {
                 permissionRow(L("Microphone"), perms.microphone) {
                     PermissionsModel.requestMicrophone { _ in perms.refresh() }
                 }
+                HStack {
+                    Button(L("Run the permission guide again")) { state.openOnboarding?() }.buttonStyle(LinkButton())
+                    Spacer()
+                    if perms.screen && perms.accessibility && perms.microphone {
+                        Text(L("All three are on.")).font(T.callout).foregroundStyle(P.landed)
+                    }
+                }
             }
         }
     }
@@ -273,7 +282,7 @@ struct SettingsView: View {
         LabeledContent(name) {
             HStack {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? P.landed : P.ink3)
-                Button(L("Open")) { action() }
+                Button(L(ok ? "Open" : "Grant")) { action() }
             }
         }
     }

@@ -70,7 +70,7 @@ struct OnboardingView: View {
         .accessibilityLabel(String(format: L("Step %d of %d"), page.rawValue + 1, Page.allCases.count))
     }
 
-    struct Copy { let title, body, pane, waiting: String }
+    struct Copy { let title, body, pane, waiting: String; var note: String? = nil }
     var copy: Copy {
         switch page {
         case .microphone:
@@ -78,7 +78,8 @@ struct OnboardingView: View {
                         pane: "Privacy_Microphone", waiting: L("Waiting for Microphone"))
         case .screen:
             return Copy(title: L("Let Freefall see your screen"), body: L("Freefall looks at your screen only while a task runs, so it knows where to click. Frames go to the model you pick and nowhere else."),
-                        pane: "Privacy_ScreenCapture", waiting: L("Waiting for Screen Recording"))
+                        pane: "Privacy_ScreenCapture", waiting: L("Waiting for Screen Recording"),
+                        note: L("After you turn it on, quit and reopen Freefall for it to take effect."))
         case .accessibility:
             return Copy(title: L("Let Freefall use your apps"), body: L("Accessibility lets Freefall press buttons and type for you, and stop the moment you touch the mouse or keyboard."),
                         pane: "Privacy_Accessibility", waiting: L("Waiting for Accessibility"))
@@ -120,23 +121,34 @@ struct OnboardingView: View {
         } else {
             HStack(spacing: 10) {
                 Button(L("Open System Settings")) {
-                    if c.pane == "Privacy_Microphone" {
+                    switch c.pane {
+                    case "Privacy_Microphone":
                         PermissionsModel.requestMicrophone { _ in perms.refresh() }
-                    } else {
+                    case "Privacy_ScreenCapture":
+                        _ = ScreenPermission.request()
                         PermissionsModel.open(c.pane)
-                        perms.refresh()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { perms.refresh() }
+                    default:
+                        _ = AXPermission.check(prompt: true)
+                        PermissionsModel.open(c.pane)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { perms.refresh() }
                     }
                 }.buttonStyle(PrimaryButton())
                 Button(L("Not now")) { next() }.buttonStyle(SecondaryButton())
             }
             .padding(.bottom, 14)
-            HStack(spacing: 6) {
-                if granted {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(P.landed).font(.system(size: 12))
-                    Text(L("Done")).font(T.callout).foregroundStyle(P.ink2)
-                } else {
-                    ProgressView().controlSize(.mini)
-                    Text(c.waiting).font(T.callout).foregroundStyle(P.ink2)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    if granted {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(P.landed).font(.system(size: 12))
+                        Text(L("Done")).font(T.callout).foregroundStyle(P.ink2)
+                    } else {
+                        ProgressView().controlSize(.mini)
+                        Text(c.waiting).font(T.callout).foregroundStyle(P.ink2)
+                    }
+                }
+                if let note = c.note {
+                    Text(note).font(T.callout).foregroundStyle(P.ink3)
                 }
             }
         }

@@ -42,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self?.statusItem?.button?.setAccessibilityLabel(s == .idle ? "Freefall" : String(format: L("Freefall, %@"), s.word))
         }
 
+        // Ask for Screen Recording before the brain starts: the request is what
+        // creates the app's row in System Settings, and a brain failure must not
+        // hide it. ScreenPermission asks at most once per launch.
+        _ = ScreenPermission.ensure()
         installHotkey()
         shortcutObserver = state.$talkCombo.dropFirst().sink { [weak self] combo in self?.installHotkey(combo) }
         if !state.onboarded { show("onboarding") } else { state.connect() }

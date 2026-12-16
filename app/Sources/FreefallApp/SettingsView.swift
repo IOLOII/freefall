@@ -252,8 +252,16 @@ struct SettingsView: View {
                 Text(L("Off: the buddy, pills and popover are hidden from screen capture.")).font(T.callout).foregroundStyle(P.ink2)
             }
             Section(header: FormHeader(L("Permissions"))) {
-                permissionRow(L("Screen Recording"), perms.screen) { PermissionsModel.open("Privacy_ScreenCapture") }
-                permissionRow(L("Accessibility"), perms.accessibility) { PermissionsModel.open("Privacy_Accessibility") }
+                permissionRow(L("Screen Recording"), perms.screen) {
+                    _ = ScreenPermission.request()
+                    PermissionsModel.open("Privacy_ScreenCapture")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { perms.refresh() }
+                }
+                permissionRow(L("Accessibility"), perms.accessibility) {
+                    _ = AXPermission.check(prompt: true)
+                    PermissionsModel.open("Privacy_Accessibility")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { perms.refresh() }
+                }
                 permissionRow(L("Microphone"), perms.microphone) {
                     PermissionsModel.requestMicrophone { _ in perms.refresh() }
                 }

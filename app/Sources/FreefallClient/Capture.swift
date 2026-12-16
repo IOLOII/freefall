@@ -72,6 +72,18 @@ public enum ScreenPermission {
         guard first else { return false }
         return CGRequestScreenCaptureAccess()
     }
+
+    /// An explicit user action (the Settings button): ask now. The request is
+    /// what makes macOS create the app's row in System Settings, so this must
+    /// run before opening the pane, or the row can be missing there.
+    @discardableResult
+    public static func request() -> Bool {
+        if CGPreflightScreenCaptureAccess() { return true }
+        lock.lock()
+        asked = true
+        lock.unlock()
+        return CGRequestScreenCaptureAccess()
+    }
 }
 
 public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {

@@ -41,6 +41,7 @@ class BrainConfig:
     frames_per_turn: int = 1
     app_response_timeout_s: float = 1.5
     dry_run: bool = True
+    guide: bool = False
     verify_done: bool = True
     done_threshold: float = 0.5  # step_done below this: keep going, or report unverified
     # After a turn that acted but did not say done, ask step_done about the
@@ -441,6 +442,7 @@ class Brain:
             cursor_px=cursor_px,
             hints=self.hints,
             dry_run=self.cfg.dry_run,
+            guide=self.cfg.guide,
             space=self.space,
             elements=table.lines(self.space) if table else None,
             elements_truncated=bool(table and table.truncated),
@@ -448,7 +450,7 @@ class Brain:
         self.feedback = []
         images = list(frames) + self.extra_images
         self.extra_images = []
-        prompt = system_prompt(self.space, pointer=self.pointer is not None, elements=bool(table))
+        prompt = system_prompt(self.space, pointer=self.pointer is not None, elements=bool(table), guide=self.cfg.guide)
         messages = [Message("system", prompt), Message("user", context)]
         self.print(
             f"turn {turn}: frame #{frame.seq} age {1000 * (request_t - obs_t):.0f} ms, "

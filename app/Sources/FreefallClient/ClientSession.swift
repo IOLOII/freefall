@@ -66,7 +66,7 @@ public final class ClientSession {
 
     func backend(for command: WireCommand) -> Executor? {
         guard !stopped else { return nil }
-        if command.mode == InputMode.dryRun.rawValue { return simulation }
+        if command.mode == InputMode.dryRun.rawValue || command.mode == InputMode.guide.rawValue { return simulation }
         guard command.mode == config.mode.rawValue,
               config.mode != .drive || config.driveConsent else { return nil }
         return executor

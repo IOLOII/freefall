@@ -136,7 +136,7 @@ public final class Executor {
 
     public var inputBackend: String {
         switch mode {
-        case .dryRun: return "none"
+        case .dryRun, .guide: return "none"
         case .background: return "ax+pid"
         case .drive: return "cgevent"
         }
@@ -171,7 +171,7 @@ public final class Executor {
             mapping.map { m in let g = m.toGlobal(Double(p.x), Double(p.y)); return CGPoint(x: g.x, y: g.y) }
         }
         switch mode {
-        case .dryRun:
+        case .dryRun, .guide:
             held = planHeld
             for e in planned { try? poster.post(e, to: .system) }
             return ExecOutcome(ok: true, via: cmd.isMutating || cursor != nil ? "dry-run" : "noop", postedAt: clock.now(),
@@ -473,7 +473,7 @@ public final class Executor {
         guard !names.isEmpty else { return [] }
         let evs = EventPlanner.releaseAll(&held)
         switch mode {
-        case .dryRun: break
+        case .dryRun, .guide: break
         case .drive: for e in evs { try? poster.post(e, to: .system) }
         case .background:
             if let pid = lastPID { for e in evs { try? poster.post(e, to: .process(pid)) } }

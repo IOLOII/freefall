@@ -71,6 +71,7 @@ extension InputMode {
         case .dryRun: return L("Dry-run")
         case .background: return L("Background")
         case .drive: return L("Drive")
+        case .guide: return L("Guide")
         }
     }
     var note: String {
@@ -78,6 +79,7 @@ extension InputMode {
         case .dryRun: return L("Shows what it would do. Nothing is clicked.")
         case .background: return L("Works inside the target app. Your pointer stays put.")
         case .drive: return L("Uses your real mouse and keyboard. Move to take over.")
+        case .guide: return L("Explains and highlights. It never clicks.")
         }
     }
 }

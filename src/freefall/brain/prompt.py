@@ -38,6 +38,14 @@ How to work:
 
 GRID_NOTE = "coordinates are on a 0-1000 grid over the attached screenshot: 0 0 is top-left, 1000 1000 bottom-right"
 
+GUIDE_PROMPT = """
+Guide mode (active): explain and highlight — never click, type, press, drag or scroll.
+- inspect X Y W H   draws a highlight rectangle around that region on screen
+- say "..."         explain in a few words what the user should know or do
+- done "summary"    once you have explained
+Work left to right, top to bottom. Highlight each part you talk about, then say what it does and what the user would click to achieve the task. Never emit click, type, press, move, drag or scroll.
+"""
+
 POINT_PROMPT = """
 Pointer lane (available in this session):
 point "Click the \\"Apply\\" button"   (one short mouse step: click, double click, right click, drag or scroll; a fast pointer model finds the target and acts)
@@ -55,7 +63,7 @@ focus #N                  (focus element #N)
 """
 
 
-def system_prompt(space: str = "pixels", *, pointer: bool = False, elements: bool = False) -> str:
+def system_prompt(space: str = "pixels", *, pointer: bool = False, elements: bool = False, guide: bool = False) -> str:
     """The planner prompt in the coordinate space the model writes.
 
     pointer: add the `point "..."` line. Its instruction carries no
@@ -65,6 +73,7 @@ def system_prompt(space: str = "pixels", *, pointer: bool = False, elements: boo
     prompt = SYSTEM_PROMPT
     if space == "norm1000":
         prompt = prompt.replace("coordinates are pixels in the attached screenshot, origin top-left", GRID_NOTE)
+    prompt += GUIDE_PROMPT if guide else ""
     return prompt + (ELEMENT_PROMPT if elements else "") + (POINT_PROMPT if pointer else "")
 
 
@@ -83,6 +92,7 @@ def build_context(
     cursor_px: tuple[int, int] | None = None,
     hints: list[str] | None = None,
     dry_run: bool = False,
+    guide: bool = False,
     space: str = "pixels",
     elements: list[str] | None = None,
     elements_truncated: bool = False,
@@ -119,7 +129,12 @@ def build_context(
         lines.append("Feedback: " + " | ".join(feedback[-6:]))
     for h in hints or []:
         lines.append(h)
-    if dry_run:
+    if guide:
+        lines.append(
+            "Mode: guide. Explain and highlight only: use inspect to draw a rectangle and say to explain. "
+            "Never click, type or press. End with done \"summary\"."
+        )
+    elif dry_run:
         lines.append(
             "Mode: dry-run. Commands are recorded, not executed, so the screenshot keeps showing the "
             "original screen. Assume every confirmed command worked. Do NOT repeat confirmed commands: "

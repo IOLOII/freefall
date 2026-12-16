@@ -92,6 +92,7 @@ public enum InputMode: String, Codable, CaseIterable, Sendable {
     case dryRun = "dry-run"
     case background
     case drive
+    case guide
 }
 
 public struct SessionCreate: Codable, Equatable, Sendable {

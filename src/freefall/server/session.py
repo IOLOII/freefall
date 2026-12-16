@@ -23,7 +23,7 @@ from ..types import Frame
 from .dispatch import DryRunOnly, SessionBrain, WireGate, WireSink, scripted
 
 HEADER = struct.Struct(">BdI")
-MODES = {"dry-run", "background", "drive"}
+MODES = {"dry-run", "background", "drive", "guide"}
 
 
 class Session:
@@ -127,7 +127,7 @@ class Session:
         Otherwise only background mode for a client that limits capture and
         input to one declared app (`target_app`, e.g. FixtureApp in tests
         and benches): events then go to that app's pid and nowhere else."""
-        return mode == "dry-run" or (mode == "background" and bool(self.target_app) and not self.local)
+        return mode in ("dry-run", "guide") or (mode == "background" and bool(self.target_app) and not self.local)
 
     async def create(self, data):
         modes = data.get("modes", [])
@@ -400,7 +400,8 @@ class Session:
             elements=self.elements if self.target_app and not self.local else None,
             telemetry=self.telemetry,
             config=BrainConfig(
-                dry_run=self.mode == "dry-run",
+                dry_run=self.mode in ("dry-run", "guide"),
+                guide=self.mode == "guide",
                 max_turns=cfg.max_turns,
                 max_seconds=cfg.max_seconds,
                 max_tokens=cfg.max_tokens,

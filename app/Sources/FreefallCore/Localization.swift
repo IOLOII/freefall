@@ -78,6 +78,8 @@ private let zhHans: [String: String] = [
     "Works inside the target app. Your pointer stays put.": "只在目标应用中操作，不会移动你的鼠标指针。",
     "Uses your real mouse and keyboard. Move to take over.": "使用真实的鼠标和键盘操作。移动鼠标即可接管。",
     "Turn on Allow Drive mode in Settings first": "请先在设置中开启“允许驾驶模式”",
+    "Guide": "讲解",
+    "Explains and highlights. It never clicks.": "只讲解并高亮，永不点击。",
 
     // Settings panes
     "General": "通用",
